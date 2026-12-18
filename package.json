@@ -4,7 +4,7 @@
     "description": "A robust application that creates local, encrypted auto-backups for your Bitwarden vault.",
     "author": "eckingerm",
     "homepage": "https://github.com/eckingerm/bitwarden-auto-backup-manager",
-    "version": "2.4.0",
+    "version": "2.5.0",
     "main": "main/index.js",
     "type": "module",
     "scripts": {
@@ -58,7 +58,8 @@
                     ]
                 }
             ],
-            "category": "Utility"
+            "category": "Utility",
+            "maintainer": "eckingerm <eckingerm@users.noreply.github.com>"
         },
         "publish": null,
         "nsis": {

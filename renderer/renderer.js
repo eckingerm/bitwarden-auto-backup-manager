@@ -116,6 +116,11 @@ window.ipcRenderer.on("settings", (event, data) => {
         $("#folder").val(data.folder);
         $("#keeping").val(data.keeping);
         $("#fileName").val(data.fileName);
+        $("#gd_enabled").prop("checked", !!data.gdrive?.enabled);
+        $("#gd_clientId").val(data.gdrive?.clientId ?? "");
+        $("#gd_clientSecret").val(data.gdrive?.clientSecret ?? "");
+        $("#gd_folder").val(data.gdrive?.folder ?? "Bitwarden Backups");
+        window.ipcRenderer.send("gdrive_status");
 
         let latestBackup = 0;
 
@@ -175,8 +180,22 @@ $("#save_settings").on("click", () => {
     const keeping = $("#keeping").val();
     const fileName = $("#fileName").val();
 
-    window.ipcRenderer.send("settings", { occurrence, folder, keeping, fileName });
+    const gdrive = { enabled: $("#gd_enabled").prop("checked"), clientId: $("#gd_clientId").val().trim(), clientSecret: $("#gd_clientSecret").val().trim(), folder: $("#gd_folder").val().trim() || "Bitwarden Backups" };
+
+    window.ipcRenderer.send("settings", { occurrence, folder, keeping, fileName, gdrive });
 });
+
+window.ipcRenderer.on("gdrive_status", (event, data) => {
+    $("#gd_status").text(data.connected ? "Connected to Google Drive." : "Not connected.").css("color", data.connected ? "var(--ok)" : "");
+    $("#gd_connect").text(data.connected ? "Reconnect" : "Connect Google Account");
+    $("#gd_disconnect").toggle(!!data.connected);
+});
+
+$("#gd_connect").on("click", () => {
+    window.ipcRenderer.send("gdrive_connect", { clientId: $("#gd_clientId").val(), clientSecret: $("#gd_clientSecret").val() });
+});
+
+$("#gd_disconnect").on("click", () => window.ipcRenderer.send("gdrive_disconnect"));
 
 $("#restore_backup").on("click", () => {
     return window.ipcRenderer.send("restore");

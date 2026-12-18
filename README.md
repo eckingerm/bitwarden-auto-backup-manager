@@ -9,6 +9,7 @@
 - Restore your vault from any backup (fully local, no internet needed).
 - No master password required: your existing Bitwarden Desktop session is used.
 - Multiple accounts, self-hosted servers and Vaultwarden supported.
+- Optional **Google Drive upload**: each user connects their own Google account (own OAuth client, `drive.file` scope, refresh token in the OS keychain). The same retention (keep newest N) applies on Drive.
 - Built-in updater: after each backup run the app checks GitHub Releases and asks whether to download the new version (SHA-256 verified).
 
 ## Requirements
@@ -34,7 +35,8 @@ Everything can be set in the *Settings* tab or directly in `settings.json` (in t
 | `occurrence` | `day` | `day`, `week` or `month` |
 | `folder` | `~/Bitwarden Backups` | Where backups are stored (one sub-folder per account) |
 | `fileName` | `bitwarden_encrypted_export_{datetime}` | File name template without `.json`. Tokens: `{datetime}` `{date}` `{time}` `{uid}`. A name without token is overwritten on each run. |
-| `keeping` | `5` | Number of newest backups kept per account; older ones are deleted |
+| `keeping` | `5` | Number of newest backups kept per account; older ones are deleted (locally and on Drive) |
+| `gdrive` | disabled | `{enabled, clientId, clientSecret, folder}` for the Google Drive upload |
 
 ## Development
 
@@ -61,7 +63,9 @@ This project was made possible thanks to these projects:
 
 ## License
 
-GPL-3.0, see [LICENSE](LICENSE). This project is derived from an earlier open-source GPL-3.0 project.
+GPL-3.0, see [LICENSE](LICENSE). The license cannot be changed to a more permissive one because the project is derived from GPL-3.0 code (it also bundles Bitwarden's GPL-3.0 client libraries, see [libs/BW.LICENSE](libs/BW.LICENSE)).
+
+This project is a fork of [brianwalczak/Bitwarden-Auto-Backup-Manager](https://github.com/brianwalczak/Bitwarden-Auto-Backup-Manager) (GPL-3.0) and continues its history.
 
 ## FAQ
 

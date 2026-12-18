@@ -9,6 +9,7 @@ import { getFileName, saveFile } from "../utils/utils.js";
 import { getWindow } from "./window.js";
 import { globals } from "./shared.js";
 import { checkForUpdates } from "./updater.js";
+import { uploadBackup, isConnected } from "../utils/gdrive.js";
 
 // Performs a backup of the user's vault and saves to backup directory
 async function performBackup(uid) {
@@ -20,12 +21,24 @@ async function performBackup(uid) {
         const folder = path.join(settings.folder, uid);
 
         await saveFile(path.join(folder, file), encBackup, { recursive: true });
+        let cloud = null;
+        const g = settings.gdrive;
+        if (g?.enabled && g.clientId && g.clientSecret && (await isConnected())) {
+            try {
+                await uploadBackup({ clientId: g.clientId, clientSecret: g.clientSecret }, { filePath: path.join(folder, file), name: file, subFolder: uid, folderName: g.folder, keeping: settings.keeping });
+                cloud = "uploaded";
+            } catch (error) {
+                log.error("[Main Process] Google Drive upload failed:", error);
+                cloud = error.toString();
+            }
+        }
+
         await checkOldBackups(settings); // Check all old backups to see if the configuration by the user exceeded
 
         const backups = await collectBackups(settings.folder);
         getWindow()?.webContents.send("backups", backups);
 
-        return { success: true, location: path.join(folder, file) };
+        return { success: true, location: path.join(folder, file), cloud };
     } catch (error) {
         log.error("[Main Process] Unable to perform backup for user " + uid + ":", error);
         return { success: false, reason: error.toString() };

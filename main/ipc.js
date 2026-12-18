@@ -5,6 +5,7 @@ import { getSettings, updateSettings } from "./settings.js";
 import { restoreHandler } from "./restore.js";
 import { performBackup } from "./backup.js";
 import { downloadUpdate, checkForUpdates } from "./updater.js";
+import { connect as gdriveConnect, disconnect as gdriveDisconnect, isConnected as gdriveConnected } from "../utils/gdrive.js";
 import { getActiveUsers } from "./users.js";
 import { getWindow } from "./window.js";
 import { getLocalRefreshToken, getDesktopRefreshToken, setLocalRefreshToken } from "../utils/credentials.js";
@@ -13,6 +14,26 @@ let injected = false;
 
 async function injectIpcHandlers() {
     if (injected) return;
+
+    const gdriveStatus = async () => getWindow()?.webContents.send("gdrive_status", { connected: await gdriveConnected() });
+    const toast = (title, body) => getWindow()?.webContents.send("toast", { title, body });
+
+    ipcMain.on("gdrive_status", gdriveStatus);
+    ipcMain.on("gdrive_connect", async (event, cfg) => {
+        try {
+            await gdriveConnect({ clientId: cfg?.clientId?.trim(), clientSecret: cfg?.clientSecret?.trim() });
+            toast("Google Drive connected", "Backups will now also be uploaded to your Google Drive.");
+        } catch (error) {
+            log.error("[Main Process] Google Drive connect failed:", error);
+            toast("Google Drive", error.message);
+        }
+        gdriveStatus();
+    });
+    ipcMain.on("gdrive_disconnect", async () => {
+        await gdriveDisconnect();
+        toast("Google Drive disconnected", "Stored access was removed.");
+        gdriveStatus();
+    });
 
     ipcMain.on("download_update", () => downloadUpdate());
 
@@ -34,7 +55,7 @@ async function injectIpcHandlers() {
 
         getWindow()?.webContents.send("toast", {
             title: "Backup Completed",
-            body: "Your backup has been successfully completed for your Bitwarden vault.",
+            body: backup.cloud === "uploaded" ? "Backup completed and uploaded to Google Drive." : backup.cloud ? `Backup saved locally, but the Google Drive upload failed: ${backup.cloud}` : "Your backup has been successfully completed for your Bitwarden vault.",
             link: { label: "Show in folder", channel: "open-path", data: backup.location, closeOnClick: true },
         });
     });

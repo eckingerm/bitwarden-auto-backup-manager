@@ -95,6 +95,31 @@
                     </div>
                 </div>
             </div>
+            <div class="form" style="margin-top: 18px">
+                <h3 style="margin: 0 0 4px">Google Drive (optional)</h3>
+                <span class="hint" style="margin: 0 0 18px">Uploads each backup to your Drive. Create a "Desktop app" OAuth client in Google Cloud Console (Drive API enabled) and paste its credentials. The app only sees files it created itself.</span>
+
+                <div class="input-container">
+                    <label class="label">Enable upload</label>
+                    <div class="input"><input type="checkbox" id="gd_enabled" style="width: auto; margin: 12px 14px" /></div>
+                </div>
+                <div class="input-container">
+                    <label class="label">OAuth Client ID</label>
+                    <div class="input"><input type="text" id="gd_clientId" spellcheck="false" /></div>
+                </div>
+                <div class="input-container">
+                    <label class="label">OAuth Client Secret</label>
+                    <div class="input"><input type="password" id="gd_clientSecret" spellcheck="false" /></div>
+                </div>
+                <div class="input-container">
+                    <label class="label">Drive folder name</label>
+                    <div class="input"><input type="text" id="gd_folder" placeholder="Bitwarden Backups" /></div>
+                </div>
+                <span class="hint" id="gd_status" style="margin-bottom: 12px">Not connected.</span>
+                <button class="secondary" id="gd_connect">Connect Google Account</button>
+                <button class="secondary" id="gd_disconnect" style="display: none">Disconnect</button>
+            </div>
+
             <div class="actions">
                 <button class="primary" id="save_settings">Save Settings</button>
                 <button class="secondary" id="restore_backup">Restore from Backup</button>

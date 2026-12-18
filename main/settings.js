@@ -18,6 +18,7 @@ async function getSettings() {
             folder: (settings?.folder ?? path.join(os.homedir(), "Bitwarden Backups")).replaceAll("\\", "/"),
             keeping: settings?.keeping ?? 5,
             fileName: settings?.fileName ?? "bitwarden_encrypted_export_{datetime}", // tokens: {datetime} {date} {time} {uid}
+            gdrive: { enabled: false, clientId: "", clientSecret: "", folder: "Bitwarden Backups", ...(settings?.gdrive ?? {}) },
             users: settings?.users ?? [],
         };
 
@@ -34,6 +35,7 @@ async function getSettings() {
             folder: path.join(os.homedir(), "Bitwarden Backups"),
             keeping: 5,
             fileName: "bitwarden_encrypted_export_{datetime}",
+            gdrive: { enabled: false, clientId: "", clientSecret: "", folder: "Bitwarden Backups" },
             users: [],
         };
     }
