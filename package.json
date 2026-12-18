@@ -6,7 +6,7 @@
         "name": "Brian Walczak",
         "email": "me@brian.re"
     },
-    "version": "2.3.3",
+    "version": "2.3.4",
     "main": "main/index.js",
     "type": "module",
     "scripts": {

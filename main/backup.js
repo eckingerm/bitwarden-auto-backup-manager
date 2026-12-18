@@ -8,6 +8,7 @@ import { getSettings, updateSettings } from "./settings.js";
 import { getFileName, saveFile } from "../utils/utils.js";
 import { getWindow } from "./window.js";
 import { globals } from "./shared.js";
+import { checkForUpdates } from "./updater.js";
 
 // Performs a backup of the user's vault and saves to backup directory
 async function performBackup(uid) {
@@ -66,10 +67,12 @@ async function checkOldBackups(settings) {
 async function backgroundBackupCheck() {
     try {
         const settings = await getSettings();
+        let ranBackup = false;
 
         for (const user of settings.users) {
             if (user.nextDate && Date.now() >= user.nextDate) {
                 const backup = await performBackup(user.uid); // Perform and save the backup
+                ranBackup = true;
 
                 user.nextDate = getNextBackup(settings.occurrence); // Schedule the next backup time
                 if (backup.success) user.lastBackup = Date.now(); // Set the last backup time
@@ -78,6 +81,8 @@ async function backgroundBackupCheck() {
                 getWindow()?.webContents.send("settings", settings); // Send the updated settings to the renderer process
             }
         }
+
+        if (ranBackup) checkForUpdates(); // after every sync/backup run, look for a newer app version and ask the user
 
         globals.silentBgError = false; // it was successful, remove the silent error flag
     } catch (error) {

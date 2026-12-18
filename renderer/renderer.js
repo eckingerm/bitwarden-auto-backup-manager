@@ -140,10 +140,10 @@ window.ipcRenderer.on("version", (event, res) => {
         if (res.upToDate) {
             $("#version").html(`Software version: v${res.currentVersion} (up-to-date)`);
         } else {
-            $("#version").html(`Software version: v${res.currentVersion} (<u id='update_now' style='cursor: pointer;'>update now</u>)`);
+            $("#version").html(`Software version: v${res.currentVersion} (v${res.latestVersion} available - <u id='update_now' style='cursor: pointer;'>update now</u>)`);
 
             $("#update_now").on("click", () => {
-                window.shell.openExternal(res.downloadUrl);
+                window.ipcRenderer.send("download_update");
             });
         }
     } catch (error) {

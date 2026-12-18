@@ -4,6 +4,7 @@ import log from "electron-log/main.js";
 import { getSettings, updateSettings } from "./settings.js";
 import { restoreHandler } from "./restore.js";
 import { performBackup } from "./backup.js";
+import { downloadUpdate, checkForUpdates } from "./updater.js";
 import { getActiveUsers } from "./users.js";
 import { getWindow } from "./window.js";
 import { getLocalRefreshToken, getDesktopRefreshToken, setLocalRefreshToken } from "../utils/credentials.js";
@@ -12,6 +13,8 @@ let injected = false;
 
 async function injectIpcHandlers() {
     if (injected) return;
+
+    ipcMain.on("download_update", () => downloadUpdate());
 
     ipcMain.on("backup", async (event, user) => {
         const users = await getActiveUsers(false);
@@ -23,6 +26,7 @@ async function injectIpcHandlers() {
         }
 
         const backup = await performBackup(user.uid);
+        checkForUpdates(); // manual sync: also look for a newer app version
         if (!backup.success) {
             log.error(`[Main Process] Error, backup failed for user (${user.uid || "unknown"}):`, backup.reason);
             return dialog.showErrorBox("Backup Failed", `Could not back up your vault. Ensure Bitwarden Desktop is installed and you have an active internet connection.\n\n${backup.reason}`);
@@ -79,7 +83,7 @@ async function injectIpcHandlers() {
                     const bitwardenToken = await getDesktopRefreshToken(user.uid);
                     if (bitwardenToken) await setLocalRefreshToken(user.uid, bitwardenToken);
                 }
-            } catch (error) {
+            } catch {
                 log.warn(`[Main Process] Could not preload refresh token for user ${user.uid || "unknown"}!`);
             }
         }
