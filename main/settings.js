@@ -16,7 +16,8 @@ async function getSettings() {
         const data = {
             occurrence: settings?.occurrence ?? "day",
             folder: (settings?.folder ?? path.join(os.homedir(), "Bitwarden Backups")).replaceAll("\\", "/"),
-            keeping: settings?.keeping ?? 50,
+            keeping: settings?.keeping ?? 5,
+            fileName: settings?.fileName ?? "bitwarden_encrypted_export_{datetime}", // tokens: {datetime} {date} {time} {uid}
             users: settings?.users ?? [],
         };
 
@@ -31,7 +32,8 @@ async function getSettings() {
         return {
             occurrence: "day",
             folder: path.join(os.homedir(), "Bitwarden Backups"),
-            keeping: 50,
+            keeping: 5,
+            fileName: "bitwarden_encrypted_export_{datetime}",
             users: [],
         };
     }
@@ -43,6 +45,8 @@ async function updateSettings(data) {
     if (!data || typeof data !== "object") return { success: false, reason: "Error: Unable to read settings data." };
 
     try {
+        if (data.fileName !== undefined) data.fileName = String(data.fileName).trim() || "bitwarden_encrypted_export_{datetime}";
+        if (data.keeping !== undefined) data.keeping = Math.max(1, Math.min(1000, Number(data.keeping) || 5));
         if (data.folder) data.folder = data.folder.replaceAll("\\", "/"); // Replace all "\" occurrences in the directory with "/"
 
         mergeDeep(settings, data);

@@ -2,11 +2,9 @@
     "name": "bitwarden-auto-backup-manager",
     "productName": "Bitwarden Auto-Backup Manager",
     "description": "A robust application that creates local, encrypted auto-backups for your Bitwarden vault.",
-    "author": {
-        "name": "Brian Walczak",
-        "email": "me@brian.re"
-    },
-    "version": "2.3.4",
+    "author": "eckingerm",
+    "homepage": "https://github.com/eckingerm/bitwarden-auto-backup-manager",
+    "version": "2.4.0",
     "main": "main/index.js",
     "type": "module",
     "scripts": {
@@ -17,7 +15,7 @@
         "dist": "electron-builder"
     },
     "build": {
-        "appId": "com.brianwalczak.bitwarden-auto-backup-manager",
+        "appId": "com.eckingerm.bitwarden-auto-backup-manager",
         "win": {
             "target": [
                 {

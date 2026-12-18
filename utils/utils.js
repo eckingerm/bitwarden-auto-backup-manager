@@ -68,7 +68,7 @@ function mergeDeep(target, ...sources) {
 }
 
 // Similar to https://github.com/bitwarden/clients/blob/e82669b99969bbdbc0c815e530043d8ca79ab8d6/libs/tools/export/vault-export/vault-export-core/src/services/export-helper.ts#L1
-function getFileName({ encrypted = true, date = new Date() } = {}) {
+function getFileName({ encrypted = true, date = new Date(), template = null, uid = "" } = {}) {
     const dateString = [
         date.getFullYear(),
         (date.getMonth() + 1).toString().padStart(2, '0'),
@@ -77,6 +77,22 @@ function getFileName({ encrypted = true, date = new Date() } = {}) {
         date.getMinutes().toString().padStart(2, '0'),
         date.getSeconds().toString().padStart(2, '0')
     ].join('');
+
+    if (encrypted && template) {
+        const d = dateString.slice(0, 8);
+        const t = dateString.slice(8);
+        const name = String(template)
+            .replaceAll("{datetime}", dateString)
+            .replaceAll("{date}", d)
+            .replaceAll("{time}", t)
+            .replaceAll("{uid}", uid)
+            .replace(/\.json$/i, "")
+            .replace(/[\\/:*?"<>|\x00-\x1f]/g, "_") // eslint-disable-line no-control-regex
+            .replace(/^\.+/, "")
+            .slice(0, 150);
+
+        if (name) return `${name}.json`;
+    }
 
     return `bitwarden_${encrypted ? "encrypted_" : "decrypted_"}export_${dateString}.json`;
 }

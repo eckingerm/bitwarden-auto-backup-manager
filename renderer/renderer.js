@@ -33,16 +33,16 @@ window.ipcRenderer.on("users", (event, data) => {
     $(".results.users").empty();
 
     if (data.length === 0) {
-        return $(".results.users").append('<p style="color: grey; font-size: 14px;">No accounts found in Bitwarden Desktop app.</p>');
+        return $(".results.users").append('<p>No accounts found in Bitwarden Desktop app.</p>');
     }
 
     data.forEach((user) => {
         const userElement = $(`
 					<div class="result" uid="${user.id}">
-						<p style="margin: 0px; color: inherit">${user.name ?? "Bitwarden User"} (${user.region})</p>
-						<small style="margin-top: 5px;">Email Address: ${user.email}</small>
-						<small style="margin-top: 5px;">User ID: ${user.uid}</small>
-						<small style="margin-top: 5px; color: ${user.active ? "green" : "red"}; cursor: pointer;" class="toggle">${user.active ? "Automatic backups are enabled. Click to disable." : "Automatic backups are disabled. Click to enable."}</small>
+						<p >${user.name ?? "Bitwarden User"} (${user.region})</p>
+						<small >Email Address: ${user.email}</small>
+						<small >User ID: ${user.uid}</small>
+						<small style="margin-top: 5px; color: ${user.active ? "var(--ok)" : "var(--bad)"}; cursor: pointer;" class="toggle">${user.active ? "Automatic backups are enabled. Click to disable." : "Automatic backups are disabled. Click to enable."}</small>
 						<button class="secondary backup">Backup Now</button>
 					</div>
 				`);
@@ -71,13 +71,13 @@ window.ipcRenderer.on("users", (event, data) => {
     if (isProtected) {
         return $(".status")
             .text(data.length > 1 ? "Your Bitwarden accounts are protected with automatic backups." : "Your Bitwarden account is protected with automatic backups.")
-            .css("color", "green");
+            .css("color", "var(--ok)");
     } else if (someProtected && data.length > 1) {
-        return $(".status").text("Some of your Bitwarden accounts are protected with automatic backups.").css("color", "orange");
+        return $(".status").text("Some of your Bitwarden accounts are protected with automatic backups.").css("color", "var(--warn)");
     } else {
         return $(".status")
             .text(data.length > 1 ? "Your Bitwarden accounts are not protected with automatic backups." : "Your Bitwarden account is not protected with automatic backups.")
-            .css("color", "red");
+            .css("color", "var(--bad)");
     }
 });
 
@@ -85,15 +85,15 @@ window.ipcRenderer.on("backups", (event, data) => {
     $(".results.backups").empty();
 
     if (data.length === 0) {
-        return $(".results.backups").append('<p style="color: grey; font-size: 14px;">No backups found in your storage location.</p>');
+        return $(".results.backups").append('<p>No backups found in your storage location.</p>');
     }
 
     data.forEach((backup) => {
         const backupElement = $(`
 					<div class="result">
 						<small>Created At: <b>${new Date(backup.createdAt).toLocaleDateString()} at ${new Date(backup.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</b></small>
-						<small style="margin-top: 5px;">Location: ${backup.id}</small>
-						<small style="margin-top: 5px;">Size: ${backup.size} bytes</small>
+						<small >Location: ${backup.id}</small>
+						<small >Size: ${backup.size} bytes</small>
 						<button class="secondary restore">Restore</button>
 					</div>
 				`);
@@ -115,6 +115,7 @@ window.ipcRenderer.on("settings", (event, data) => {
 
         $("#folder").val(data.folder);
         $("#keeping").val(data.keeping);
+        $("#fileName").val(data.fileName);
 
         let latestBackup = 0;
 
@@ -172,8 +173,9 @@ $("#save_settings").on("click", () => {
     const occurrence = $("#occurrence .selected").val();
     const folder = $("#folder").val();
     const keeping = $("#keeping").val();
+    const fileName = $("#fileName").val();
 
-    window.ipcRenderer.send("settings", { occurrence, folder, keeping });
+    window.ipcRenderer.send("settings", { occurrence, folder, keeping, fileName });
 });
 
 $("#restore_backup").on("click", () => {

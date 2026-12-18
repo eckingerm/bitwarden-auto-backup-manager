@@ -1,5 +1,4 @@
 // Stores the Bitwarden refresh token in THIS app's own keychain to prevent redundant reads from Bitwarden Desktop
-// https://github.com/brianwalczak/Bitwarden-Auto-Backup-Manager/issues/8
 import keytar from "keytar";
 
 const account = (userId) => `${userId}_refreshToken`;

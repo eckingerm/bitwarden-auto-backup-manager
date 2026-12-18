@@ -28,30 +28,30 @@
         </div>
 
         <div class="page home active">
-            <h1 class="title" style="margin-bottom: 10px">Welcome! 👋</h1>
-            <p style="color: red; margin-top: 0px; margin-bottom: 30px" class="status">Please configure your settings before you continue.</p>
+            <h1 class="title">Welcome! 👋</h1>
+            <p style="margin: 0 0 26px; color: var(--bad)" class="status">Please configure your settings before you continue.</p>
 
-            <div class="results users" style="width: 75%; margin: 0 auto; max-height: 250px">
+            <div class="results users" style="max-height: 300px">
                 <p style="color: grey; font-size: 14px">No accounts found in Bitwarden Desktop app.</p>
             </div>
 
-            <p style="color: grey; font-size: 14px">Last automatic backup: <span id="last_backup">Unknown</span><br /><span id="version"></span></p>
+            <p class="meta">Last automatic backup: <span id="last_backup">Unknown</span><br /><span id="version"></span></p>
         </div>
 
         <div class="page backups">
-            <h1 style="margin-bottom: 10px">Backups</h1>
-            <p style="margin-top: 0px; margin-bottom: 30px">View your backup history and manage existing backups.</p>
+            <h1>Backups</h1>
+            <p style="margin: 0 0 26px">View your backup history and manage existing backups.</p>
 
-            <div class="results backups" style="width: 80%; margin: 0 auto; max-height: 320px">
+            <div class="results backups" style="max-height: 420px">
                 <p style="color: grey; font-size: 14px">No backups found in your storage location.</p>
             </div>
         </div>
 
         <div class="page settings">
-            <h1 style="margin-bottom: 10px">Settings</h1>
-            <p style="margin-top: 0px; margin-bottom: 30px">Choose how often and where to back up your data.</p>
+            <h1>Settings</h1>
+            <p style="margin: 0 0 26px">Choose how often and where to back up your data.</p>
 
-            <div class="form" style="width: 60%">
+            <div class="form">
                 <div class="dropdown-container">
                     <label class="label" for="dropdown">Backup Cycle</label>
 
@@ -78,18 +78,27 @@
                     </div>
                 </div>
 
-                <div class="input-container" style="margin-bottom: 0px">
-                    <label class="label" for="input">Maximum Backups</label>
+                <div class="input-container">
+                    <label class="label" for="input">File Name</label>
 
                     <div class="input">
-                        <input type="number" placeholder="50" id="keeping" min="1" max="1000" />
+                        <input type="text" placeholder="bitwarden_encrypted_export_{datetime}" id="fileName" spellcheck="false" />
+                    </div>
+                    <span class="hint">Tokens: {datetime} {date} {time} {uid}. Without a token the same file is overwritten each run. ".json" is added automatically.</span>
+                </div>
+
+                <div class="input-container" style="margin-bottom: 0px">
+                    <label class="label" for="input">Backups to keep (newest are kept, older ones are deleted)</label>
+
+                    <div class="input">
+                        <input type="number" placeholder="5" id="keeping" min="1" max="1000" />
                     </div>
                 </div>
             </div>
-            <br />
-
-            <button class="primary" id="save_settings">Save Settings</button>
-            <button class="secondary" id="restore_backup">Restore from Backup</button>
+            <div class="actions">
+                <button class="primary" id="save_settings">Save Settings</button>
+                <button class="secondary" id="restore_backup">Restore from Backup</button>
+            </div>
         </div>
 
         <div class="toast-container"></div>

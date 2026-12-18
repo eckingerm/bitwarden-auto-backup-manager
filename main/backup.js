@@ -16,7 +16,7 @@ async function performBackup(uid) {
 
     try {
         const encBackup = await exportVault(globals.config.data, uid);
-        const file = getFileName({ encrypted: true });
+        const file = getFileName({ encrypted: true, template: settings.fileName, uid });
         const folder = path.join(settings.folder, uid);
 
         await saveFile(path.join(folder, file), encBackup, { recursive: true });

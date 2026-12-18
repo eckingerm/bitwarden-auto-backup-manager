@@ -93,17 +93,14 @@ async function createWindow(show = true) {
                 type: "info",
                 title: "Bitwarden Auto-Backup Manager",
                 message: `Software Details`,
-                detail: `Bitwarden Auto-Backup Manager v${app.getVersion()}\nDeveloped by Brian Walczak\nIf you find this software useful, please consider supporting its development.\n\n© ${new Date().getFullYear()} Brian Walczak`,
-                buttons: ["Support Me", "GitHub Repository", "OK"],
-                cancelId: 2,
+                detail: `Bitwarden Auto-Backup Manager v${app.getVersion()}\nLicensed under GPL-3.0.`,
+                buttons: ["GitHub Repository", "OK"],
+                cancelId: 1,
             })
             .then((response) => {
                 switch (response.response) {
-                    case 0: // Support button clicked
-                        shell.openExternal("https://github.com/sponsors/brianwalczak");
-                        break;
-                    case 1: // Learn More button clicked
-                        shell.openExternal("https://github.com/BrianWalczak/Bitwarden-Auto-Backup-Manager");
+                    case 0:
+                        shell.openExternal("https://github.com/eckingerm/bitwarden-auto-backup-manager");
                         break;
                     default:
                         break;
@@ -112,7 +109,7 @@ async function createWindow(show = true) {
     };
 
     const helpAction = () => {
-        shell.openExternal("https://github.com/BrianWalczak/Bitwarden-Auto-Backup-Manager");
+        shell.openExternal("https://github.com/eckingerm/bitwarden-auto-backup-manager");
     };
 
     let menu = Menu.buildFromTemplate([

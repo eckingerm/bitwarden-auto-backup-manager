@@ -1,16 +1,15 @@
 <h1 align="center">Bitwarden Auto-Backup Manager</h1>
 
-<p align="center">Automatic, encrypted local backups for your Bitwarden vaults - without your master password.<br> 🎉 <strong>Available on Windows, macOS, and Linux!</strong> 🎉 <br><br> <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPLv3-blue.svg"></a></p>
-
-<img src="https://raw.githubusercontent.com/BrianWalczak/Bitwarden-Auto-Backup-Manager/refs/heads/gh-pages/home.png" height="300" /> <img src="https://raw.githubusercontent.com/BrianWalczak/Bitwarden-Auto-Backup-Manager/refs/heads/gh-pages/backups.png" height="300" />
+<p align="center">Automatic, encrypted local backups for your Bitwarden vaults - without your master password.<br>Windows, macOS and Linux. <br><br> <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPLv3-blue.svg"></a></p>
 
 ## Features
 
-- Create encrypted backups of your Bitwarden vaults, scheduled daily, weekly, or monthly.
-- Restore your Bitwarden vault from any backup within seconds (fully local, no internet connection needed).
-- No master password required! Backups are created using your existing Bitwarden Desktop session for authentication and the Bitwarden API.
-- Enable scheduled backups for **multiple Bitwarden accounts** from a single interface.
-- Full support for self-hosted Bitwarden servers, including Vaultwarden.
+- Encrypted backups of your Bitwarden vaults, scheduled daily, weekly, or monthly.
+- Configurable storage folder, **file name template** and **number of backups to keep** (e.g. always the last 5).
+- Restore your vault from any backup (fully local, no internet needed).
+- No master password required: your existing Bitwarden Desktop session is used.
+- Multiple accounts, self-hosted servers and Vaultwarden supported.
+- Built-in updater: after each backup run the app checks GitHub Releases and asks whether to download the new version (SHA-256 verified).
 
 ## Requirements
 
@@ -24,9 +23,29 @@ You'll need the [Bitwarden Desktop app](https://bitwarden.com/download/#download
 
 ## Installation
 
-Download the latest installer for your platform from the [releases page](https://github.com/BrianWalczak/Bitwarden-Auto-Backup-Manager/releases), launch the app, and configure your backup settings. Windows, macOS, and Linux is currently supported at this time.
+Download the installer for your platform from the [releases page](https://github.com/eckingerm/bitwarden-auto-backup-manager/releases), launch the app and configure your backup settings.
 
-This tool communicates directly with the Bitwarden API to fetch and save the latest encrypted version of your vaults, using the accounts logged in through Bitwarden Desktop.
+## Configuration
+
+Everything can be set in the *Settings* tab or directly in `settings.json` (in the app's user-data folder: `%APPDATA%/Bitwarden Auto-Backup Manager` on Windows, `~/Library/Application Support/...` on macOS, `~/.config/...` on Linux):
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `occurrence` | `day` | `day`, `week` or `month` |
+| `folder` | `~/Bitwarden Backups` | Where backups are stored (one sub-folder per account) |
+| `fileName` | `bitwarden_encrypted_export_{datetime}` | File name template without `.json`. Tokens: `{datetime}` `{date}` `{time}` `{uid}`. A name without token is overwritten on each run. |
+| `keeping` | `5` | Number of newest backups kept per account; older ones are deleted |
+
+## Development
+
+```
+npm ci
+npm start      # run the app
+npm run lint
+npm run dist   # build installers into dist/
+```
+
+Releases are built by GitHub Actions: bump `version` in `package.json`, then `git tag vX.Y.Z && git push --tags`.
 
 ## Credits
 
@@ -39,6 +58,10 @@ This project was made possible thanks to these projects:
 - [`jquery`](https://www.npmjs.com/package/jquery) | Used throughout the front-end UI for updating the UI and event handling.
 
 ... and much more (refer to the **package.json** for more information)!
+
+## License
+
+GPL-3.0, see [LICENSE](LICENSE). This project is derived from an earlier open-source GPL-3.0 project.
 
 ## FAQ
 
@@ -68,12 +91,8 @@ The answer is, nobody knows! There currently is no way to create automatic backu
 
 ### How can I stay informed of future updates?
 
-This app checks for updates automatically on launch and displays your version at the bottom of the window, ensuring you're always up-to-date.
+The app checks GitHub Releases on launch and after every backup run, and asks whether to download a newer version.
 
 ### How can I report a bug or give feedback?
 
-That's awesome to hear! You can submit bug reports and feedback on the <a href='https://github.com/BrianWalczak/Bitwarden-Auto-Backup-Manager/issues'>issues page</a>.
-
-### How can I support this project?
-
-If you find this project useful, you can [buy me a coffee](https://github.com/sponsors/brianwalczak) :)
+Open an issue on the [issues page](https://github.com/eckingerm/bitwarden-auto-backup-manager/issues).
