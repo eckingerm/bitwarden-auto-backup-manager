@@ -1,4 +1,4 @@
-import { dialog } from "electron";
+import { dialog, Notification } from "electron";
 import log from "electron-log/main.js";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -6,7 +6,7 @@ import path from "node:path";
 import { exportVault } from "../utils/vault/export.js"; // Exports a user vault from their Bitwarden Desktop configuration
 import { getSettings, updateSettings } from "./settings.js";
 import { getFileName, saveFile } from "../utils/utils.js";
-import { getWindow } from "./window.js";
+import { getWindow, showWindow } from "./window.js";
 import { globals } from "./shared.js";
 import { checkForUpdates } from "./updater.js";
 import { uploadBackup, isConnected } from "../utils/gdrive.js";
@@ -85,8 +85,38 @@ const RETRY_DELAYS_MS = [5, 15, 30, 60, 120, 240].map((m) => m * 60 * 1000); // 
 const LATE_THRESHOLD_MS = 30 * 60 * 1000; // if a backup ran later than this, re-anchor the schedule to "now"
 
 let graceUntil = Date.now() + STARTUP_GRACE_MS;
+const NOTIFY_AFTER_ATTEMPTS = 3; // only warn after repeated failures, so a short offline moment after boot stays silent
+const NOTIFY_INTERVAL_MS = 24 * 60 * 60 * 1000; // remind at most once a day per account
 let checkRunning = false;
 const retryState = new Map(); // uid -> { attempts, retryAt }
+
+// Tells the user (OS notification, works while the window is hidden) that a backup is overdue and why
+function notifyBackupProblem(user, reason, attempts) {
+    const state = retryState.get(user.uid);
+    if (attempts < NOTIFY_AFTER_ATTEMPTS || Date.now() - (state?.notifiedAt ?? 0) < NOTIFY_INTERVAL_MS) return;
+    if (state) state.notifiedAt = Date.now();
+
+    const fmt = (t) => new Date(t).toLocaleString();
+    const cause = String(reason ?? "Unknown error").replace(/^Error:\s*/, "").split("\n")[0].slice(0, 220);
+    const body = [
+        `Last successful backup: ${user.lastBackup ? fmt(user.lastBackup) : "never"}.`,
+        `It was due: ${fmt(user.nextDate)}.`,
+        `Reason: ${cause}`,
+        "Make sure you're logged in to Bitwarden Desktop and online. The backup will be retried automatically.",
+    ].join("\n");
+
+    try {
+        if (Notification.isSupported()) {
+            const n = new Notification({ title: "Bitwarden backup problem", body });
+            n.on("click", () => showWindow(false));
+            n.show();
+        }
+    } catch (error) {
+        log.error("[Main Process] Unable to show backup problem notification:", error);
+    }
+
+    getWindow()?.webContents.send("toast", { title: "Bitwarden backup problem", body });
+}
 
 // Called after the system resumes from sleep/lock, so overdue backups don't wait for the next full cycle
 function deferBackupCheck(delayMs = 30 * 1000) {
@@ -122,7 +152,8 @@ async function backgroundBackupCheck() {
                 // keep nextDate as is (stays overdue) and retry later instead of losing this backup cycle
                 const attempts = (retryState.get(user.uid)?.attempts ?? 0) + 1;
                 const delay = RETRY_DELAYS_MS[Math.min(attempts - 1, RETRY_DELAYS_MS.length - 1)];
-                retryState.set(user.uid, { attempts, retryAt: Date.now() + delay });
+                retryState.set(user.uid, { attempts, retryAt: Date.now() + delay, notifiedAt: retryState.get(user.uid)?.notifiedAt });
+                notifyBackupProblem(user, backup.reason, attempts);
                 log.warn(`[Main Process] Backup for ${user.uid} failed (attempt ${attempts}), retrying in ${delay / 60000} min: ${backup.reason}`);
             }
 
