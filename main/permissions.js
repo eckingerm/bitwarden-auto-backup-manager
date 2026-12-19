@@ -1,5 +1,6 @@
 import { dialog } from "electron";
 import log from "electron-log/main.js";
+import { t } from "../utils/i18n.js";
 
 async function checkPermissions() {
     if (process.platform === "darwin") {
@@ -11,10 +12,10 @@ async function checkPermissions() {
             if (!hasFullDiskAccess) {
                 const response = await dialog.showMessageBox({
                     type: "warning",
-                    title: "Permission Error",
-                    message: "Full Disk Access Required",
-                    detail: "Bitwarden Auto-Backup Manager needs Full Disk Access to read your Bitwarden Desktop data.\n\nClick 'Grant Access' to open System Settings.",
-                    buttons: ["Grant Access", "Ignore"],
+                    title: t("perm.title"),
+                    message: t("perm.message"),
+                    detail: t("perm.detail"),
+                    buttons: [t("perm.grant"), t("perm.ignore")],
                     defaultId: 0,
                     cancelId: 1,
                 });

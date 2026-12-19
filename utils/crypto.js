@@ -1,3 +1,4 @@
+import { t } from "./i18n.js";
 // https://github.com/bitwarden/clients/blob/7ccf1263a0da002841115d3854a51cd0d37ced0c/libs/common/src/key-management/crypto/services/encrypt.service.implementation.ts
 import crypto from "node:crypto";
 
@@ -206,13 +207,13 @@ async function aesDecrypt(cipher, encKey, macKey) {
     const checkMac = cipher.encType != encTypes.AesCbc256_B64;
 
     if (checkMac) {
-        if (!macKey) throw new Error("MAC key was not provided or is invalid.");
+        if (!macKey) throw new Error(t("crypto.noMacKey"));
 
         const dataForMac = buildDataForMac(cipher.iv.arr, cipher.ct.arr);
         const macBuffer = await computeMac(dataForMac.buffer, macKey.arr.buffer);
         const macsMatch = await macsEqual(cipher.mac.arr.buffer, macBuffer, macKey.arr.buffer);
 
-        if (!macsMatch) throw new Error("MAC check failed (likely incorrect password).");
+        if (!macsMatch) throw new Error(t("crypto.macFailed"));
         const importedKey = await crypto.subtle.importKey("raw", encKey.arr.buffer, keyOptions, false, ["decrypt"]);
 
         return crypto.subtle.decrypt(decOptions, importedKey, cipher.ct.arr.buffer);
@@ -230,11 +231,11 @@ async function aesDecryptKey(data, iv, key) {
 // Function which utilizes the encryption key and "key" value to create a new byte symmetric key
 async function decryptToBytes(encThing, key) {
     if (key == null || key.innerKey == null) {
-        throw new Error("No encryption key was provided for decryption.");
+        throw new Error(t("crypto.noKey"));
     }
 
     if (encThing == null) {
-        throw new Error("No data was provided for decryption.");
+        throw new Error(t("crypto.noData"));
     }
 
     if (key.innerKey.authenticationKey != null && encThing.macBytes == null) {

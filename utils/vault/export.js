@@ -3,6 +3,7 @@ import { getDesktopRefreshToken, getLocalRefreshToken, setLocalRefreshToken, del
 import { readFile } from "../utils.js";
 
 import { Cipher, CipherData, CipherWithIdExport, Folder, FolderData, FolderWithIdExport } from "../../libs/common.cjs";
+import { t } from "../i18n.js";
 
 // Obtain an access token by first checking our own credential store, then falling back to Bitwarden Desktop
 async function getAccessToken({ appData, userId }, region, urls) {
@@ -29,10 +30,10 @@ async function getAccessToken({ appData, userId }, region, urls) {
         const isFlatpak = appData.includes(".var/app/com.bitwarden.desktop") || appData.includes(".var\\app\\com.bitwarden.desktop");
 
         if (isSnap || isFlatpak) {
-            throw new Error(`Unable to retrieve refresh token for vault export. This is likely because your Bitwarden Desktop installation is a ${isSnap ? "Snap" : "Flatpak"} package, which may store credentials in an isolated keychain that cannot be accessed externally. It could also mean you are not logged into Bitwarden Desktop.\n\nIf this issue persists, please consider installing Bitwarden Desktop using a .deb or .rpm package, which can be found on bitwarden.com/download.`);
+            throw new Error(t("export.noTokenSandbox", { kind: isSnap ? "Snap" : "Flatpak" }));
         }
 
-        throw new Error("Unable to retrieve refresh token for vault export from Bitwarden Desktop (are you logged in?).");
+        throw new Error(t("export.noToken"));
     }
 
     const { accessToken, refreshToken } = await getAuthToken(bitwardenToken, region, urls);
@@ -43,22 +44,22 @@ async function getAccessToken({ appData, userId }, region, urls) {
 
 async function exportVault(appData, uid = null) {
     const userData = await readFile(appData);
-    if (!userData) throw new Error("Unable to read user data from " + appData + " (Bitwarden Desktop). File may not exist or has insufficient permissions.");
+    if (!userData) throw new Error(t("export.noUserData", { path: appData }));
 
     const userId = uid ?? userData.global_account_activeAccountId;
-    if (!userId) throw new Error("A user was not specified for vault export, and no default account is selected in Bitwarden Desktop.");
+    if (!userId) throw new Error(t("export.noUser"));
 
     const region = userData?.[`user_${userId}_environment_environment`]?.region?.trim() || "US";
     const urls = userData?.[`user_${userId}_environment_environment`]?.urls || null;
 
     const accessToken = await getAccessToken({ appData, userId }, region, urls);
-    if (!accessToken) throw new Error("Unable to authenticate vault export with refresh token from Bitwarden Desktop (are you logged in?).");
+    if (!accessToken) throw new Error(t("export.noAccess"));
 
     const vault = await syncVault(accessToken, region, urls);
-    if (!vault) throw new Error("Unable to sync vault data for export from Bitwarden Desktop (are you logged in?).");
-    if (!vault.profile) throw new Error("Unable to fetch profile data from vault sync (are you logged in?).");
-    if (!vault.profile.email) throw new Error("Unable to fetch profile email from vault sync (are you logged in?).");
-    if (!vault.profile.key) throw new Error("Unable to fetch profile key from vault sync (are you logged in?).");
+    if (!vault) throw new Error(t("export.noVault"));
+    if (!vault.profile) throw new Error(t("export.noProfile"));
+    if (!vault.profile.email) throw new Error(t("export.noEmail"));
+    if (!vault.profile.key) throw new Error(t("export.noKey"));
 
     // Cipher/Folder constructors require CipherData/FolderData instances, so wrap the raw JSON first
     let ciphersData = {};
@@ -96,7 +97,7 @@ async function exportVault(appData, uid = null) {
 
     ciphers = ciphers.filter((f) => f?.deletedDate == null);
     const iterations = await getIterations(vault.profile.email, region, urls);
-    if (!iterations) throw new Error("Argon2id was detected as the key derivation function for your vault, which is currently unsupported.");
+    if (!iterations) throw new Error(t("export.argon"));
 
     const jsonDoc = {
         encrypted: true,

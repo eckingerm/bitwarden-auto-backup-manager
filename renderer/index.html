@@ -29,49 +29,67 @@
 
         <div class="page home active">
             <h1 class="title">Welcome! 👋</h1>
-            <p style="margin: 0 0 26px; color: var(--bad)" class="status">Please configure your settings before you continue.</p>
+            <p style="margin: 0 0 26px; color: var(--bad)" class="status" data-i18n="r.home.configure"></p>
 
             <div class="results users" style="max-height: 300px">
-                <p style="color: grey; font-size: 14px">No accounts found in Bitwarden Desktop app.</p>
+                <p style="color: grey; font-size: 14px" data-i18n="r.home.noAccounts"></p>
             </div>
 
-            <p class="meta">Last automatic backup: <span id="last_backup">Unknown</span><br /><span id="version"></span></p>
+            <p class="meta"><span data-i18n="r.home.lastAutomatic"></span> <span id="last_backup" data-i18n="r.unknown"></span><br /><span id="version"></span></p>
         </div>
 
         <div class="page backups">
-            <h1>Backups</h1>
-            <p style="margin: 0 0 26px">View your backup history and manage existing backups.</p>
+            <h1 data-i18n="r.backups.title"></h1>
+            <p style="margin: 0 0 26px" data-i18n="r.backups.subtitle"></p>
 
             <div class="results backups" style="max-height: 420px">
-                <p style="color: grey; font-size: 14px">No backups found in your storage location.</p>
+                <p style="color: grey; font-size: 14px" data-i18n="r.backups.none"></p>
             </div>
         </div>
 
         <div class="page settings">
-            <h1>Settings</h1>
-            <p style="margin: 0 0 26px">Choose how often and where to back up your data.</p>
+            <h1 data-i18n="r.settings.title"></h1>
+            <p style="margin: 0 0 26px" data-i18n="r.settings.subtitle"></p>
 
             <div class="form">
                 <div class="dropdown-container">
-                    <label class="label" for="dropdown">Backup Cycle</label>
+                    <label class="label" for="dropdown" data-i18n="r.settings.cycle"></label>
 
                     <div class="dropdown" id="occurrence">
                         <div class="button">
-                            <span class="selected" value="day">Day</span>
+                            <span class="selected" value="day" data-i18n="r.settings.day"></span>
                             <span class="arrow"
                                 ><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="size-6"><path fill-rule="evenodd" d="M12.53 16.28a.75.75 0 0 1-1.06 0l-7.5-7.5a.75.75 0 0 1 1.06-1.06L12 14.69l6.97-6.97a.75.75 0 1 1 1.06 1.06l-7.5 7.5Z" clip-rule="evenodd" /></svg
                             ></span>
                         </div>
                         <div class="select">
-                            <div value="day">Day</div>
-                            <div value="week">Week</div>
-                            <div value="month">Month</div>
+                            <div value="day" data-i18n="r.settings.day"></div>
+                            <div value="week" data-i18n="r.settings.week"></div>
+                            <div value="month" data-i18n="r.settings.month"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dropdown-container">
+                    <label class="label" data-i18n="r.settings.language"></label>
+
+                    <div class="dropdown" id="language">
+                        <div class="button">
+                            <span class="selected" value="auto" data-i18n="r.settings.languageAuto"></span>
+                            <span class="arrow"
+                                ><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="size-6"><path fill-rule="evenodd" d="M12.53 16.28a.75.75 0 0 1-1.06 0l-7.5-7.5a.75.75 0 0 1 1.06-1.06L12 14.69l6.97-6.97a.75.75 0 1 1 1.06 1.06l-7.5 7.5Z" clip-rule="evenodd" /></svg
+                            ></span>
+                        </div>
+                        <div class="select">
+                            <div value="auto" data-i18n="r.settings.languageAuto"></div>
+                            <div value="en">English</div>
+                            <div value="de">Deutsch</div>
                         </div>
                     </div>
                 </div>
 
                 <div class="input-container">
-                    <label class="label" for="input">Storage Location</label>
+                    <label class="label" for="input" data-i18n="r.settings.folder"></label>
 
                     <div class="input">
                         <input type="text" placeholder="C:/Users/username/Bitwarden Backups" id="folder" />
@@ -79,16 +97,16 @@
                 </div>
 
                 <div class="input-container">
-                    <label class="label" for="input">File Name</label>
+                    <label class="label" for="input" data-i18n="r.settings.fileName"></label>
 
                     <div class="input">
                         <input type="text" placeholder="bitwarden_encrypted_export_{datetime}" id="fileName" spellcheck="false" />
                     </div>
-                    <span class="hint">Tokens: {datetime} {date} {time} {uid}. Without a token the same file is overwritten each run. ".json" is added automatically.</span>
+                    <span class="hint" data-i18n="r.settings.fileNameHint"></span>
                 </div>
 
                 <div class="input-container" style="margin-bottom: 0px">
-                    <label class="label" for="input">Backups to keep (newest are kept, older ones are deleted)</label>
+                    <label class="label" for="input" data-i18n="r.settings.keeping"></label>
 
                     <div class="input">
                         <input type="number" placeholder="5" id="keeping" min="1" max="1000" />
@@ -96,33 +114,33 @@
                 </div>
             </div>
             <div class="form" style="margin-top: 18px">
-                <h3 style="margin: 0 0 4px">Google Drive (optional)</h3>
-                <span class="hint" style="margin: 0 0 18px">Uploads each backup to your Drive. Create a "Desktop app" OAuth client in Google Cloud Console (Drive API enabled) and paste its credentials. The app only sees files it created itself.</span>
+                <h3 style="margin: 0 0 4px" data-i18n="r.gd.title"></h3>
+                <span class="hint" style="margin: 0 0 18px" data-i18n="r.gd.hint"></span>
 
                 <div class="input-container">
-                    <label class="label">Enable upload</label>
+                    <label class="label" data-i18n="r.gd.enable"></label>
                     <div class="input"><input type="checkbox" id="gd_enabled" style="width: auto; margin: 12px 14px" /></div>
                 </div>
                 <div class="input-container">
-                    <label class="label">OAuth Client ID</label>
+                    <label class="label" data-i18n="r.gd.clientId"></label>
                     <div class="input"><input type="text" id="gd_clientId" spellcheck="false" /></div>
                 </div>
                 <div class="input-container">
-                    <label class="label">OAuth Client Secret</label>
+                    <label class="label" data-i18n="r.gd.clientSecret"></label>
                     <div class="input"><input type="password" id="gd_clientSecret" spellcheck="false" /></div>
                 </div>
                 <div class="input-container">
-                    <label class="label">Drive folder name</label>
+                    <label class="label" data-i18n="r.gd.folder"></label>
                     <div class="input"><input type="text" id="gd_folder" placeholder="Bitwarden Backups" /></div>
                 </div>
-                <span class="hint" id="gd_status" style="margin-bottom: 12px">Not connected.</span>
-                <button class="secondary" id="gd_connect">Connect Google Account</button>
-                <button class="secondary" id="gd_disconnect" style="display: none">Disconnect</button>
+                <span class="hint" id="gd_status" style="margin-bottom: 12px" data-i18n="r.gd.notConnected"></span>
+                <button class="secondary" id="gd_connect" data-i18n="r.gd.connect"></button>
+                <button class="secondary" id="gd_disconnect" style="display: none" data-i18n="r.gd.disconnect"></button>
             </div>
 
             <div class="actions">
-                <button class="primary" id="save_settings">Save Settings</button>
-                <button class="secondary" id="restore_backup">Restore from Backup</button>
+                <button class="primary" id="save_settings" data-i18n="r.settings.save"></button>
+                <button class="secondary" id="restore_backup" data-i18n="r.settings.restore"></button>
             </div>
         </div>
 
@@ -130,5 +148,6 @@
     </body>
 
     <script src="./vendor/jquery-3.6.0.min.js"></script>
+    <script src="./i18n.js"></script>
     <script src="./renderer.js"></script>
 </html>

@@ -6,6 +6,7 @@ import path from "node:path";
 import { exportVault } from "../utils/vault/export.js"; // Exports a user vault from their Bitwarden Desktop configuration
 import { getSettings, updateSettings } from "./settings.js";
 import { getFileName, saveFile } from "../utils/utils.js";
+import { t, formatDateTime } from "../utils/i18n.js";
 import { getWindow, showWindow } from "./window.js";
 import { globals } from "./shared.js";
 import { checkForUpdates } from "./updater.js";
@@ -96,18 +97,17 @@ function notifyBackupProblem(user, reason, attempts) {
     if (attempts < NOTIFY_AFTER_ATTEMPTS || Date.now() - (state?.notifiedAt ?? 0) < NOTIFY_INTERVAL_MS) return;
     if (state) state.notifiedAt = Date.now();
 
-    const fmt = (t) => new Date(t).toLocaleString();
-    const cause = String(reason ?? "Unknown error").replace(/^Error:\s*/, "").split("\n")[0].slice(0, 220);
+    const cause = String(reason ?? t("bg.unknownError")).replace(/^Error:\s*/, "").split("\n")[0].slice(0, 220);
     const body = [
-        `Last successful backup: ${user.lastBackup ? fmt(user.lastBackup) : "never"}.`,
-        `It was due: ${fmt(user.nextDate)}.`,
-        `Reason: ${cause}`,
-        "Make sure you're logged in to Bitwarden Desktop and online. The backup will be retried automatically.",
+        t("bg.lastSuccess", { date: user.lastBackup ? formatDateTime(user.lastBackup) : t("bg.never") }),
+        t("bg.due", { date: formatDateTime(user.nextDate) }),
+        t("bg.reason", { reason: cause }),
+        t("bg.hint"),
     ].join("\n");
 
     try {
         if (Notification.isSupported()) {
-            const n = new Notification({ title: "Bitwarden backup problem", body });
+            const n = new Notification({ title: t("bg.problemTitle"), body });
             n.on("click", () => showWindow(false));
             n.show();
         }
@@ -115,7 +115,7 @@ function notifyBackupProblem(user, reason, attempts) {
         log.error("[Main Process] Unable to show backup problem notification:", error);
     }
 
-    getWindow()?.webContents.send("toast", { title: "Bitwarden backup problem", body });
+    getWindow()?.webContents.send("toast", { title: t("bg.problemTitle"), body });
 }
 
 // Called after the system resumes from sleep/lock, so overdue backups don't wait for the next full cycle
@@ -167,7 +167,7 @@ async function backgroundBackupCheck() {
     } catch (error) {
         if (!globals.silentBgError) {
             log.error("[Main Process] Unable to perform background backup check:", error);
-            dialog.showErrorBox("Background Backup Error", `Failed to check for upcoming scheduled backups.\n\n${error.toString()}`);
+            dialog.showErrorBox(t("bg.errorTitle"), t("bg.errorBody", { error: error.toString() }));
             globals.silentBgError = true; // set flag to true to prevent multiple error popups
         }
     } finally {

@@ -9,6 +9,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
 import { getWindow } from "./window.js";
+import { t } from "../utils/i18n.js";
 
 // Update source: GitHub Releases of this repository (see package.json -> "updateRepo").
 // Private repos need a read-only token: env BWABM_UPDATE_TOKEN or <userData>/update.json {"repo": "...", "token": "..."}.
@@ -92,10 +93,10 @@ async function askToUpdate() {
 
     const { response } = await dialog.showMessageBox({
         type: "info",
-        title: "Update available",
-        message: `Version ${rel.version} is available (you have ${app.getVersion()}).`,
-        detail: `${rel.notes.slice(0, 600)}\n\nDo you want to download the update now?`.trim(),
-        buttons: ["Download", "Later"],
+        title: t("upd.availableTitle"),
+        message: t("upd.availableMessage", { version: rel.version, current: app.getVersion() }),
+        detail: t("upd.availableDetail", { notes: rel.notes.slice(0, 600) }).trim(),
+        buttons: [t("upd.download"), t("upd.later")],
         defaultId: 0,
         cancelId: 1,
     });
@@ -122,10 +123,10 @@ async function downloadUpdate() {
         }
 
         const target = path.join(app.getPath("downloads"), asset.name);
-        getWindow()?.webContents.send("toast", { title: "Downloading update", body: `Downloading ${asset.name}...` });
+        getWindow()?.webContents.send("toast", { title: t("upd.downloadingTitle"), body: t("upd.downloadingBody", { name: asset.name }) });
 
         const res = await fetch(asset.url, { headers: apiHeaders(token, "application/octet-stream"), redirect: "follow" });
-        if (!res.ok || !res.body) throw new Error(`Download failed (HTTP ${res.status})`);
+        if (!res.ok || !res.body) throw new Error(t("upd.httpFailed", { status: res.status }));
 
         const hash = crypto.createHash("sha256");
         const tmp = `${target}.part`;
@@ -143,7 +144,7 @@ async function downloadUpdate() {
 
             if (!expected || expected !== digest) {
                 await fsp.unlink(tmp).catch(() => {});
-                throw new Error("Checksum mismatch, the download was discarded.");
+                throw new Error(t("upd.checksum"));
             }
         } else {
             log.warn("[Main Process] Release has no SHA256SUMS file, skipping checksum verification.");
@@ -153,10 +154,10 @@ async function downloadUpdate() {
 
         const { response } = await dialog.showMessageBox({
             type: "info",
-            title: "Update downloaded",
-            message: `Version ${rel.version} was downloaded${sums ? " and verified" : ""}.`,
+            title: t("upd.downloadedTitle"),
+            message: t(sums ? "upd.downloadedVerified" : "upd.downloadedMessage", { version: rel.version }),
             detail: target,
-            buttons: process.platform === "win32" ? ["Install now (closes app)", "Show in folder"] : ["Open", "Show in folder"],
+            buttons: process.platform === "win32" ? [t("upd.installNow"), t("showInFolder")] : [t("upd.open"), t("showInFolder")],
             defaultId: 0,
             cancelId: 1,
         });
@@ -169,7 +170,7 @@ async function downloadUpdate() {
         }
     } catch (error) {
         log.error("[Main Process] Unable to download the update:", error);
-        dialog.showErrorBox("Update Failed", `Could not download the update.\n\n${error.toString()}`);
+        dialog.showErrorBox(t("upd.failedTitle"), t("upd.failedBody", { error: error.toString() }));
     } finally {
         downloading = false;
     }

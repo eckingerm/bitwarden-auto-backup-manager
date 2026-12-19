@@ -1,12 +1,14 @@
 import { isDeepStrictEqual } from "node:util";
 import log from "electron-log/main.js";
 import path from "node:path";
+import { app } from "electron";
 import os from "node:os";
 
 import { readFile, saveFile, mergeDeep } from "../utils/utils.js";
 import { updateStatusCache } from "./tray.js";
 import { getActiveUsers } from "./users.js";
 import { globals } from "./shared.js";
+import { setLanguage, t } from "../utils/i18n.js";
 
 // Get the settings from the settings file
 async function getSettings() {
@@ -15,12 +17,15 @@ async function getSettings() {
 
         const data = {
             occurrence: settings?.occurrence ?? "day",
+            language: settings?.language ?? "auto", // "auto" | "en" | "de"
             folder: (settings?.folder ?? path.join(os.homedir(), "Bitwarden Backups")).replaceAll("\\", "/"),
             keeping: settings?.keeping ?? 5,
             fileName: settings?.fileName ?? "bitwarden_encrypted_export_{datetime}", // tokens: {datetime} {date} {time} {uid}
             gdrive: { enabled: false, clientId: "", clientSecret: "", folder: "Bitwarden Backups", ...(settings?.gdrive ?? {}) },
             users: settings?.users ?? [],
         };
+
+        setLanguage(data.language, app.getLocale());
 
         if (!isDeepStrictEqual(settings, data)) {
             await saveFile(globals.config.settings, data);
@@ -32,6 +37,7 @@ async function getSettings() {
 
         return {
             occurrence: "day",
+            language: "auto",
             folder: path.join(os.homedir(), "Bitwarden Backups"),
             keeping: 5,
             fileName: "bitwarden_encrypted_export_{datetime}",
@@ -44,7 +50,7 @@ async function getSettings() {
 // Update the settings to the settings file
 async function updateSettings(data) {
     const settings = await getSettings();
-    if (!data || typeof data !== "object") return { success: false, reason: "Error: Unable to read settings data." };
+    if (!data || typeof data !== "object") return { success: false, reason: t("settings.readError") };
 
     try {
         if (data.fileName !== undefined) data.fileName = String(data.fileName).trim() || "bitwarden_encrypted_export_{datetime}";

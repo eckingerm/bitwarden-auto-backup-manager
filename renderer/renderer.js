@@ -1,3 +1,4 @@
+/* global t, formatDateTime */
 window.ipcRenderer.on("toast", (event, data) => {
     const toast = $(`
         <div class="toast">
@@ -33,17 +34,17 @@ window.ipcRenderer.on("users", (event, data) => {
     $(".results.users").empty();
 
     if (data.length === 0) {
-        return $(".results.users").append('<p>No accounts found in Bitwarden Desktop app.</p>');
+        return $(".results.users").append($("<p>").text(t("r.home.noAccounts")));
     }
 
     data.forEach((user) => {
         const userElement = $(`
 					<div class="result" uid="${user.id}">
-						<p >${user.name ?? "Bitwarden User"} (${user.region})</p>
-						<small >Email Address: ${user.email}</small>
-						<small >User ID: ${user.uid}</small>
-						<small style="margin-top: 5px; color: ${user.active ? "var(--ok)" : "var(--bad)"}; cursor: pointer;" class="toggle">${user.active ? "Automatic backups are enabled. Click to disable." : "Automatic backups are disabled. Click to enable."}</small>
-						<button class="secondary backup">Backup Now</button>
+						<p >${user.name ?? t("r.user.default")} (${user.region})</p>
+						<small >${t("r.user.email")} ${user.email}</small>
+						<small >${t("r.user.id")} ${user.uid}</small>
+						<small style="margin-top: 5px; color: ${user.active ? "var(--ok)" : "var(--bad)"}; cursor: pointer;" class="toggle">${user.active ? t("r.user.enabled") : t("r.user.disabled")}</small>
+						<button class="secondary backup">${t("r.user.backupNow")}</button>
 					</div>
 				`);
 
@@ -52,11 +53,11 @@ window.ipcRenderer.on("users", (event, data) => {
         });
 
         userElement.find(".backup").on("click", () => {
-            userElement.find(".backup").text("Backing up...").prop("disabled", true);
+            userElement.find(".backup").text(t("r.user.backingUp")).prop("disabled", true);
             window.ipcRenderer.send("backup", user);
 
             setTimeout(() => {
-                userElement.find(".backup").text("Backup Now").prop("disabled", false);
+                userElement.find(".backup").text(t("r.user.backupNow")).prop("disabled", false);
             }, 1000);
         });
 
@@ -70,13 +71,13 @@ window.ipcRenderer.on("users", (event, data) => {
 
     if (isProtected) {
         return $(".status")
-            .text(data.length > 1 ? "Your Bitwarden accounts are protected with automatic backups." : "Your Bitwarden account is protected with automatic backups.")
+            .text(data.length > 1 ? t("r.status.allMany") : t("r.status.allOne"))
             .css("color", "var(--ok)");
     } else if (someProtected && data.length > 1) {
-        return $(".status").text("Some of your Bitwarden accounts are protected with automatic backups.").css("color", "var(--warn)");
+        return $(".status").text(t("r.status.some")).css("color", "var(--warn)");
     } else {
         return $(".status")
-            .text(data.length > 1 ? "Your Bitwarden accounts are not protected with automatic backups." : "Your Bitwarden account is not protected with automatic backups.")
+            .text(data.length > 1 ? t("r.status.noneMany") : t("r.status.noneOne"))
             .css("color", "var(--bad)");
     }
 });
@@ -85,16 +86,16 @@ window.ipcRenderer.on("backups", (event, data) => {
     $(".results.backups").empty();
 
     if (data.length === 0) {
-        return $(".results.backups").append('<p>No backups found in your storage location.</p>');
+        return $(".results.backups").append($("<p>").text(t("r.backups.none")));
     }
 
     data.forEach((backup) => {
         const backupElement = $(`
 					<div class="result">
-						<small>Created At: <b>${new Date(backup.createdAt).toLocaleDateString()} at ${new Date(backup.createdAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</b></small>
-						<small >Location: ${backup.id}</small>
-						<small >Size: ${backup.size} bytes</small>
-						<button class="secondary restore">Restore</button>
+						<small>${t("r.backup.created")} <b>${formatDateTime(backup.createdAt)}</b></small>
+						<small >${t("r.backup.location")} ${backup.id}</small>
+						<small >${t("r.backup.size")} ${backup.size} ${t("r.backup.bytes")}</small>
+						<button class="secondary restore">${t("r.backup.restore")}</button>
 					</div>
 				`);
 
@@ -112,6 +113,9 @@ window.ipcRenderer.on("settings", (event, data) => {
 
         const label = $(`#occurrence .select div[value="${data.occurrence}"]`).text();
         $("#occurrence .selected").text(label);
+
+        const language = data.language ?? "auto";
+        $("#language .selected").attr("value", language).val(language).text($(`#language .select div[value="${language}"]`).text());
 
         $("#folder").val(data.folder);
         $("#keeping").val(data.keeping);
@@ -131,9 +135,9 @@ window.ipcRenderer.on("settings", (event, data) => {
         }
 
         if (latestBackup > 0) {
-            $("#last_backup").text(`${new Date(latestBackup).toLocaleDateString()} at ${new Date(latestBackup).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`);
+            $("#last_backup").text(formatDateTime(latestBackup));
         } else {
-            $("#last_backup").text("Never");
+            $("#last_backup").text(t("r.never"));
         }
     } catch {
         log.error("[Renderer] Failed to load settings from main process.");
@@ -144,9 +148,11 @@ window.ipcRenderer.on("settings", (event, data) => {
 window.ipcRenderer.on("version", (event, res) => {
     try {
         if (res.upToDate) {
-            $("#version").html(`Software version: v${res.currentVersion} (up-to-date)`);
+            $("#version").text(`${t("r.version.label")} v${res.currentVersion} (${t("r.version.upToDate")})`);
         } else {
-            $("#version").html(`Software version: v${res.currentVersion} (v${res.latestVersion} available - <u id='update_now' style='cursor: pointer;'>update now</u>)`);
+            $("#version")
+                .text(`${t("r.version.label")} v${res.currentVersion} (v${res.latestVersion} ${t("r.version.available")} - `)
+                .append($("<u id='update_now' style='cursor: pointer;'>").text(t("r.version.updateNow")), ")");
 
             $("#update_now").on("click", () => {
                 window.ipcRenderer.send("download_update");
@@ -156,9 +162,9 @@ window.ipcRenderer.on("version", (event, res) => {
         log.warn("[Renderer] Unable to load version information, displaying generic version info:", error);
 
         if (res.currentVersion) {
-            $("#version").html(`Software version: v${res.currentVersion} (unknown)`);
+            $("#version").text(`${t("r.version.label")} v${res.currentVersion} (${t("r.version.unknown")})`);
         } else {
-            $("#version").html(`Warning: Your software may be outdated.`);
+            $("#version").text(t("r.version.outdated"));
         }
     }
 });
@@ -176,18 +182,19 @@ window.ipcRenderer.on("tray_click", (event, data) => {
 
 $("#save_settings").on("click", () => {
     const occurrence = $("#occurrence .selected").val();
+    const language = $("#language .selected").val();
     const folder = $("#folder").val();
     const keeping = $("#keeping").val();
     const fileName = $("#fileName").val();
 
     const gdrive = { enabled: $("#gd_enabled").prop("checked"), clientId: $("#gd_clientId").val().trim(), clientSecret: $("#gd_clientSecret").val().trim(), folder: $("#gd_folder").val().trim() || "Bitwarden Backups" };
 
-    window.ipcRenderer.send("settings", { occurrence, folder, keeping, fileName, gdrive });
+    window.ipcRenderer.send("settings", { occurrence, language, folder, keeping, fileName, gdrive });
 });
 
 window.ipcRenderer.on("gdrive_status", (event, data) => {
-    $("#gd_status").text(data.connected ? "Connected to Google Drive." : "Not connected.").css("color", data.connected ? "var(--ok)" : "");
-    $("#gd_connect").text(data.connected ? "Reconnect" : "Connect Google Account");
+    $("#gd_status").text(data.connected ? t("r.gd.connected") : t("r.gd.notConnected")).css("color", data.connected ? "var(--ok)" : "");
+    $("#gd_connect").text(data.connected ? t("r.gd.reconnect") : t("r.gd.connect"));
     $("#gd_disconnect").toggle(!!data.connected);
 });
 
@@ -237,11 +244,11 @@ $(document).ready(function () {
     let greeting;
 
     if (hour >= 5 && hour < 12) {
-        greeting = "Good morning";
+        greeting = t("r.greeting.morning");
     } else if (hour >= 12 && hour < 17) {
-        greeting = "Good afternoon";
+        greeting = t("r.greeting.afternoon");
     } else {
-        greeting = "Good evening";
+        greeting = t("r.greeting.evening");
     }
 
     $(".title").text(`${greeting}! 👋`);

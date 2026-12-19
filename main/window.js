@@ -9,6 +9,7 @@ import { getSettings } from "./settings.js";
 import { getActiveUsers } from "./users.js";
 import { updateTray, updateStatusCache } from "./tray.js";
 import { globals } from "./shared.js";
+import { t } from "../utils/i18n.js";
 
 let win = null; // holds the window instance
 
@@ -62,31 +63,8 @@ function prompt(config) {
     });
 }
 
-async function createWindow(show = true) {
-    if (app.dock) {
-        if (!show) app.dock.hide();
-        if (show) app.dock.show();
-    }
-
-    win = new BrowserWindow({
-        width: 750,
-        height: 600,
-        resizable: false,
-        show,
-        webPreferences: {
-            nodeIntegration: false,
-            contextIsolation: true,
-            sandbox: false,
-            preload: path.join(import.meta.dirname, "../renderer/preload.js"),
-        },
-    });
-
-    win.loadFile(path.join(import.meta.dirname, "../renderer/index.html"));
-
-    if (process.platform === "win32") {
-        app.setAppUserModelId(app.name); // Set the app name for notifications
-    }
-
+// (Re)builds the application menu in the current language
+function applyMenu() {
     const aboutAction = () => {
         dialog
             .showMessageBox({
@@ -114,25 +92,25 @@ async function createWindow(show = true) {
 
     let menu = Menu.buildFromTemplate([
         {
-            label: "About",
+            label: t("menu.about"),
             click() {
                 aboutAction();
             },
         },
         {
-            label: "Help",
+            label: t("menu.help"),
             click() {
                 helpAction();
             },
         },
         {
-            label: "Restart",
+            label: t("menu.restart"),
             click() {
                 win.reload();
             },
         },
         {
-            label: "Quit",
+            label: t("menu.quit"),
             click() {
                 win.close();
             },
@@ -145,12 +123,12 @@ async function createWindow(show = true) {
                 label: app.getName(),
                 submenu: [
                     {
-                        label: "About " + app.getName(),
+                        label: t("menu.aboutApp", { name: app.getName() }),
                         click: aboutAction,
                     },
                     { type: "separator" },
                     {
-                        label: "View on GitHub",
+                        label: t("menu.github"),
                         click: helpAction,
                     },
                 ],
@@ -164,6 +142,44 @@ async function createWindow(show = true) {
     }
 
     Menu.setApplicationMenu(menu);
+}
+
+// Applies a changed language: rebuilds menu + tray and reloads the window
+async function refreshLanguage() {
+    applyMenu();
+    await updateTray();
+    if (win) {
+        win.webContents.once("did-finish-load", () => win?.webContents.send("toast", { title: t("settings.updatedTitle"), body: t("settings.updatedBody") }));
+        win.reload();
+    }
+}
+
+async function createWindow(show = true) {
+    if (app.dock) {
+        if (!show) app.dock.hide();
+        if (show) app.dock.show();
+    }
+
+    win = new BrowserWindow({
+        width: 750,
+        height: 600,
+        resizable: false,
+        show,
+        webPreferences: {
+            nodeIntegration: false,
+            contextIsolation: true,
+            sandbox: false,
+            preload: path.join(import.meta.dirname, "../renderer/preload.js"),
+        },
+    });
+
+    win.loadFile(path.join(import.meta.dirname, "../renderer/index.html"));
+
+    if (process.platform === "win32") {
+        app.setAppUserModelId(app.name); // Set the app name for notifications
+    }
+
+    applyMenu();
 
     win.on("close", (event) => {
         if (!globals.isQuitting) {
@@ -198,4 +214,4 @@ async function createWindow(show = true) {
     return win;
 }
 
-export { getWindow, showWindow, createWindow, prompt };
+export { getWindow, showWindow, createWindow, prompt, refreshLanguage };

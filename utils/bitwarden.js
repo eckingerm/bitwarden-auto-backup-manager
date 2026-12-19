@@ -1,9 +1,10 @@
+import { t } from "./i18n.js";
 import { SyncResponse, RefreshTokenResponse, PasswordPreloginResponse } from "../libs/common.cjs";
 import { joinUrl } from "./utils.js";
 
 // Creates an API request to Bitwarden creating an access token
 async function getAuthToken(refresh_token, region, urls = null) {
-    if (!refresh_token) throw new Error("Bitwarden API: Refresh token is required to get access token (are you logged in?).");
+    if (!refresh_token) throw new Error(t("bw.refreshRequired"));
 
     let domain = null;
     if (urls?.base) {
@@ -34,7 +35,7 @@ async function getAuthToken(refresh_token, region, urls = null) {
 
     if (!req.ok) {
         const text = await req.text();
-        const error = new Error(`Bitwarden API: Failed to get access token (are you logged in?). Status: ${req.status}, Response: ${text}`);
+        const error = new Error(t("bw.accessFailed", { status: req.status, response: text }));
 
         // flag if error was related to an invalid refresh token
         if (req.status === 400 && text.includes("invalid_grant")) {
@@ -53,7 +54,7 @@ async function getAuthToken(refresh_token, region, urls = null) {
 
 // Creates an API request to Bitwarden to sync your vault
 async function syncVault(access_token, region, urls = null) {
-    if (!access_token) throw new Error("Bitwarden API: Access token is required to sync vault (are you logged in?).");
+    if (!access_token) throw new Error(t("bw.accessRequired"));
 
     let domain = null;
     if (urls?.base) {
@@ -78,7 +79,7 @@ async function syncVault(access_token, region, urls = null) {
 
     if (!req.ok) {
         const text = await req.text();
-        throw new Error(`Bitwarden API: Failed to sync vault (are you logged in?). Status: ${req.status}, Response: ${text}`);
+        throw new Error(t("bw.syncFailed", { status: req.status, response: text }));
     }
 
     const res = await req.json();
@@ -89,7 +90,7 @@ async function syncVault(access_token, region, urls = null) {
 
 // Function to get the user iteration count
 async function getIterations(email, region, urls = null) {
-    if (!email) throw new Error("Bitwarden API: An account email address is required to get decryption iteration count (are you logged in?).");
+    if (!email) throw new Error(t("bw.emailRequired"));
 
     let domain = null;
     if (urls?.base) {

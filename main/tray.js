@@ -3,9 +3,14 @@ import path from "node:path";
 
 import { restoreHandler } from "./restore.js";
 import { showWindow } from "./window.js";
+import { t, formatDateTime } from "../utils/i18n.js";
 
 let tray = null; // holds the tray instance
-let statusCache = null; // holds cached status to prevent unnecessary tray updates
+let latestBackupCache = null; // holds the latest backup time to prevent unnecessary tray updates
+
+function getStatusText() {
+    return latestBackupCache > 0 ? `✅ ${t("tray.lastAutomatic", { date: formatDateTime(latestBackupCache) })}` : `⚠️ ${t("tray.lastNever")}`;
+}
 
 function getTrayIcon() {
     let iconPath = app.isPackaged ? path.join(process.resourcesPath, 'icon.png') : path.join(import.meta.dirname, "..", "build", 'icon.png');
@@ -37,26 +42,26 @@ function spawnTray() {
 }
 
 // Creates the system tray app icon
-async function updateTray(statusText = null) {
+async function updateTray() {
     if (!tray) spawnTray();
 
     const menu = Menu.buildFromTemplate([
         {
-            label: statusText ?? "⚠️ Last automatic backup: Never",
+            label: getStatusText(),
             enabled: false,
         },
         { type: "separator" },
         {
-            label: "Backup Now",
+            label: t("tray.backupNow"),
             click: showWindow,
         },
         {
-            label: "Restore Backup",
+            label: t("tray.restore"),
             click: async () => await restoreHandler(),
         },
         { type: "separator" },
         {
-            label: "Settings",
+            label: t("tray.settings"),
             click: async () => {
                 const win = await showWindow();
 
@@ -66,7 +71,7 @@ async function updateTray(statusText = null) {
             },
         },
         {
-            label: "View Logs",
+            label: t("tray.logs"),
             click: async () => {
                 const win = await showWindow();
                 
@@ -76,7 +81,7 @@ async function updateTray(statusText = null) {
             },
         },
         { type: "separator" },
-        { label: "Exit", click: () => app.exit() },
+        { label: t("tray.exit"), click: () => app.exit() },
     ]);
 
     return tray.setContextMenu(menu);
@@ -85,7 +90,7 @@ async function updateTray(statusText = null) {
 async function updateStatusCache(users) {
     // Update the tray status with existing data (included here to prevent large I/O reads)
     let latestBackup = 0;
-    let oldStatus = statusCache;
+    const oldBackup = latestBackupCache;
 
     for (const user of users) {
         if (user?.lastBackup && user.lastBackup > latestBackup) {
@@ -93,10 +98,10 @@ async function updateStatusCache(users) {
         }
     }
 
-    statusCache = latestBackup > 0 ? `✅ Last automatic backup: ${new Date(latestBackup).toLocaleDateString()} at ${new Date(latestBackup).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "⚠️ Last automatic backup: Never";
+    latestBackupCache = latestBackup;
 
-    if (oldStatus !== statusCache) {
-        updateTray(statusCache);
+    if (oldBackup !== latestBackupCache) {
+        updateTray();
     }
 }
 

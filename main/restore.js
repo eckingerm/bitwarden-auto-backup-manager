@@ -7,6 +7,7 @@ import { restoreBackup } from "../utils/vault/restore.js"; // Restores a user va
 import { readFile, getFileName, saveFile } from "../utils/utils.js";
 import { getWindow, prompt } from "./window.js";
 import { getSettings } from "./settings.js";
+import { t } from "../utils/i18n.js";
 
 async function restoreHandler(data = null) {
     let meta = { date: new Date(), path: null };
@@ -20,8 +21,8 @@ async function restoreHandler(data = null) {
             data = await readFile(data);
         } else {
             const { canceled, filePaths } = await dialog.showOpenDialog(getWindow() ?? undefined, {
-                title: "Select a Backup",
-                buttonLabel: "Restore",
+                title: t("restore.selectTitle"),
+                buttonLabel: t("restore.selectButton"),
                 filters: [{ name: "Bitwarden Vault (.json)", extensions: ["json"] }],
                 properties: ["openFile"],
             });
@@ -35,24 +36,24 @@ async function restoreHandler(data = null) {
         }
     } catch (error) {
         log.error("[Main Process] Unable to read the requested backup file to restore:", error);
-        return dialog.showErrorBox("Restore Failed", `Unable to read your backup file. Make sure it exists and is a valid vault backup.\n\n${error.toString()}`);
+        return dialog.showErrorBox(t("restore.failedTitle"), t("restore.readFailed", { error: error.toString() }));
     }
 
     if (!data) {
         log.error("[Main Process] No data found to restore from the backup file.");
-        return dialog.showErrorBox("Restore Failed", "Your backup file appears to be unreadable or in an unsupported format. Please select a valid vault backup.");
+        return dialog.showErrorBox(t("restore.failedTitle"), t("restore.unreadable"));
     }
 
     if (data.encrypted === false) {
         log.warn("[Main Process] Unencrypted backup file detected, skipping decryption and warning.");
-        return dialog.showErrorBox("Restore Skipped", "The backup file you selected is already unencrypted.");
+        return dialog.showErrorBox(t("restore.skippedTitle"), t("restore.alreadyDecrypted"));
     }
 
     prompt({
-        title: "Restore from Backup",
-        fields: [{ label: "Master Password", attributes: { type: "password", required: true } }],
-        cancelLabel: "Cancel",
-        confirmLabel: "Restore Vault",
+        title: t("restore.promptTitle"),
+        fields: [{ label: t("restore.masterPassword"), attributes: { type: "password", required: true } }],
+        cancelLabel: t("cancel"),
+        confirmLabel: t("restore.confirm"),
     })
         .then(async (input) => {
             if (!input?.[0]) return;
@@ -61,20 +62,20 @@ async function restoreHandler(data = null) {
             const decryption = await decryptFile(data, password, meta);
             if (!decryption.success) {
                 log.error("[Main Process] Unable to decrypt the backup file with the provided master password:", decryption);
-                return dialog.showErrorBox("Decryption Failed", `Could not decrypt your backup file. Please verify your master password and that the file isn't corrupted.\n\n${decryption.reason}`);
+                return dialog.showErrorBox(t("restore.decryptFailedTitle"), t("restore.decryptFailedBody", { reason: decryption.reason }));
             }
 
             getWindow()?.webContents.send("toast", {
-                title: "Restore Completed",
-                body: "Your vault has been decrypted and saved locally. Keep this file safe - it contains all of your unencrypted vault data.",
-                link: { label: "Show in folder", channel: "open-path", data: decryption.location, closeOnClick: true },
+                title: t("restore.doneTitle"),
+                body: t("restore.doneBody"),
+                link: { label: t("showInFolder"), channel: "open-path", data: decryption.location, closeOnClick: true },
             });
 
             return true;
         })
         .catch((err) => {
             log.error("[Main Process] Unknown error while restoring from backup:", err);
-            return dialog.showErrorBox("Restore Failed", `An unknown error occurred during the restore process.\n\n${err.toString()}`);
+            return dialog.showErrorBox(t("restore.failedTitle"), t("restore.unknown", { error: err.toString() }));
         });
 }
 

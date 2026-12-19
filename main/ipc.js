@@ -7,7 +7,8 @@ import { performBackup } from "./backup.js";
 import { downloadUpdate, checkForUpdates } from "./updater.js";
 import { connect as gdriveConnect, disconnect as gdriveDisconnect, isConnected as gdriveConnected } from "../utils/gdrive.js";
 import { getActiveUsers } from "./users.js";
-import { getWindow } from "./window.js";
+import { getWindow, refreshLanguage } from "./window.js";
+import { t } from "../utils/i18n.js";
 import { getLocalRefreshToken, getDesktopRefreshToken, setLocalRefreshToken } from "../utils/credentials.js";
 
 let injected = false;
@@ -22,16 +23,16 @@ async function injectIpcHandlers() {
     ipcMain.on("gdrive_connect", async (event, cfg) => {
         try {
             await gdriveConnect({ clientId: cfg?.clientId?.trim(), clientSecret: cfg?.clientSecret?.trim() });
-            toast("Google Drive connected", "Backups will now also be uploaded to your Google Drive.");
+            toast(t("gd.connectedTitle"), t("gd.connectedBody"));
         } catch (error) {
             log.error("[Main Process] Google Drive connect failed:", error);
-            toast("Google Drive", error.message);
+            toast(t("gd.title"), error.message);
         }
         gdriveStatus();
     });
     ipcMain.on("gdrive_disconnect", async () => {
         await gdriveDisconnect();
-        toast("Google Drive disconnected", "Stored access was removed.");
+        toast(t("gd.disconnectedTitle"), t("gd.disconnectedBody"));
         gdriveStatus();
     });
 
@@ -43,32 +44,36 @@ async function injectIpcHandlers() {
 
         if (!isUser) {
             log.error(`[Main Process] User not found in Bitwarden Desktop app during backup attempt (user ${user.uid || "unknown"}).`);
-            return dialog.showErrorBox("User Not Found", "This account was not found in Bitwarden Desktop. Make sure you've logged in with this account at least once.");
+            return dialog.showErrorBox(t("userNotFound.title"), t("userNotFound.body"));
         }
 
         const backup = await performBackup(user.uid);
         checkForUpdates(); // manual sync: also look for a newer app version
         if (!backup.success) {
             log.error(`[Main Process] Error, backup failed for user (${user.uid || "unknown"}):`, backup.reason);
-            return dialog.showErrorBox("Backup Failed", `Could not back up your vault. Ensure Bitwarden Desktop is installed and you have an active internet connection.\n\n${backup.reason}`);
+            return dialog.showErrorBox(t("backup.failedTitle"), t("backup.failedBody", { reason: backup.reason }));
         }
 
         getWindow()?.webContents.send("toast", {
-            title: "Backup Completed",
-            body: backup.cloud === "uploaded" ? "Backup completed and uploaded to Google Drive." : backup.cloud ? `Backup saved locally, but the Google Drive upload failed: ${backup.cloud}` : "Your backup has been successfully completed for your Bitwarden vault.",
-            link: { label: "Show in folder", channel: "open-path", data: backup.location, closeOnClick: true },
+            title: t("backup.doneTitle"),
+            body: backup.cloud === "uploaded" ? t("backup.doneUploaded") : backup.cloud ? t("backup.doneCloudFailed", { error: backup.cloud }) : t("backup.doneLocal"),
+            link: { label: t("showInFolder"), channel: "open-path", data: backup.location, closeOnClick: true },
         });
     });
 
     ipcMain.on("settings", async (event, settings) => {
+        const previousLanguage = (await getSettings()).language;
         const update = await updateSettings(settings);
         if (!update.success) {
             log.error("[Main Process] Failed to update settings with data:", settings);
-            return dialog.showErrorBox("Settings Update Failed", `Could not save your settings. Check that your configuration file isn't corrupted and you have write permissions.\n\n${update.reason}`);
+            return dialog.showErrorBox(t("settings.failedTitle"), t("settings.failedBody", { reason: update.reason }));
         }
 
+        await getSettings(); // re-applies the (possibly changed) language
+        if (update.data.language !== previousLanguage) return refreshLanguage(); // rebuilds menu/tray and reloads the window in the new language
+
         getWindow()?.webContents.send("settings", update.data); // Send the updated settings to the renderer process
-        return getWindow()?.webContents.send("toast", { title: "Settings Updated", body: "Your settings have been updated successfully." });
+        return getWindow()?.webContents.send("toast", { title: t("settings.updatedTitle"), body: t("settings.updatedBody") });
     });
 
     ipcMain.on("toggle", async (event, user) => {
@@ -77,7 +82,7 @@ async function injectIpcHandlers() {
 
         if (!isUser) {
             log.error(`[Main Process] User not found in Bitwarden Desktop app during toggle attempt (user ${user.uid || "unknown"}).`);
-            return dialog.showErrorBox("User Not Found", "This account was not found in Bitwarden Desktop. Make sure you've logged in with this account at least once.");
+            return dialog.showErrorBox(t("userNotFound.title"), t("userNotFound.body"));
         }
 
         const settings = await getSettings();
@@ -112,10 +117,10 @@ async function injectIpcHandlers() {
         const update = await updateSettings(settings);
         if (!update.success) {
             log.error("[Main Process] Failed to update settings with data:", settings);
-            return dialog.showErrorBox("Settings Update Failed", `Could not save your settings. Check that your configuration file isn't corrupted and you have write permissions.\n\n${update.reason}`);
+            return dialog.showErrorBox(t("settings.failedTitle"), t("settings.failedBody", { reason: update.reason }));
         }
 
-        getWindow()?.webContents.send("toast", { title: `Backups ${isUser.active ? "Enabled" : "Disabled"}`, body: `You have successfully ${isUser.active ? "enabled" : "disabled"} backups for your Bitwarden account.` });
+        getWindow()?.webContents.send("toast", { title: t(isUser.active ? "toggle.enabledTitle" : "toggle.disabledTitle"), body: t(isUser.active ? "toggle.enabledBody" : "toggle.disabledBody") });
         getWindow()?.webContents.send("users", users); // Send the updated users to the renderer process
     });
 

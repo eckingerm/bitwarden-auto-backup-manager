@@ -11,6 +11,8 @@
 - Multiple accounts, self-hosted servers and Vaultwarden supported.
 - Optional **Google Drive upload**: each user connects their own Google account (own OAuth client, `drive.file` scope, refresh token in the OS keychain). The same retention (keep newest N) applies on Drive.
 - Built-in updater: after each backup run the app checks GitHub Releases and asks whether to download the new version (SHA-256 verified).
+- **English and German** UI, dialogs, notifications and error messages (Settings → Language; default follows the system language). New languages: add a dictionary to `utils/i18n.js`.
+- Missed backups (PC was off) are caught up automatically, failed ones are retried with backoff, and you get a notification if a backup stays overdue.
 
 ## Requirements
 

@@ -13,6 +13,8 @@ contextBridge.exposeInMainWorld("ipcRenderer", {
     once: (channel, callback) => ipcRenderer.once(channel, (event, ...args) => callback(event, ...args)),
 });
 
+contextBridge.exposeInMainWorld("i18n", ipcRenderer.sendSync("i18n")); // { lang, dict }
+
 contextBridge.exposeInMainWorld("shell", {
     openExternal: (url) => shell.openExternal(url),
 });

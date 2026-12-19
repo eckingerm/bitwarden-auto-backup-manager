@@ -1,3 +1,4 @@
+import { t } from "./i18n.js";
 // Minimal Google Drive client (OAuth2 loopback + PKCE, no extra dependencies).
 // Every user brings their own OAuth client (Google Cloud Console -> "Desktop app"), scope: drive.file
 // (the app can only see files it created itself). The refresh token is kept in the OS keychain.
@@ -36,13 +37,13 @@ async function tokenRequest(params) {
         body: new URLSearchParams(params),
     });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(`Google OAuth error: ${json.error_description || json.error || res.status}`);
+    if (!res.ok) throw new Error(t("gdrive.oauthError", { error: json.error_description || json.error || res.status }));
     return json;
 }
 
 // Opens the browser for consent, waits for the redirect on 127.0.0.1 and stores the refresh token.
 async function connect({ clientId, clientSecret }) {
-    if (!clientId || !clientSecret) throw new Error("Please enter the Google OAuth Client ID and Client Secret first.");
+    if (!clientId || !clientSecret) throw new Error(t("gdrive.needCreds"));
 
     const verifier = b64url(crypto.randomBytes(48));
     const challenge = b64url(crypto.createHash("sha256").update(verifier).digest());
@@ -58,18 +59,18 @@ async function connect({ clientId, clientSecret }) {
 
             const ok = url.searchParams.get("state") === state && url.searchParams.get("code");
             res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-            res.end(`<html><body style="font-family:sans-serif;text-align:center;margin-top:20vh"><h2>${ok ? "Connected to Google Drive" : "Authorization failed"}</h2><p>You can close this tab and return to the app.</p></body></html>`);
+            res.end(`<html><body style="font-family:sans-serif;text-align:center;margin-top:20vh"><h2>${ok ? t("gdrive.pageOk") : t("gdrive.pageFail")}</h2><p>${t("gdrive.pageClose")}</p></body></html>`);
 
             clearTimeout(timer);
             server.close();
             if (ok) resolve({ code: url.searchParams.get("code"), redirectUri: `http://127.0.0.1:${server.address()?.port ?? port}/callback` });
-            else reject(new Error(url.searchParams.get("error") || "Authorization failed (state mismatch)."));
+            else reject(new Error(url.searchParams.get("error") || t("gdrive.authFailedState")));
         });
 
         let port = 0;
         const timer = setTimeout(() => {
             server.close();
-            reject(new Error("Google sign-in timed out."));
+            reject(new Error(t("gdrive.timeout")));
         }, 3 * 60 * 1000);
 
         server.listen(0, "127.0.0.1", () => {
@@ -92,7 +93,7 @@ async function connect({ clientId, clientSecret }) {
     });
 
     const tokens = await tokenRequest({ client_id: clientId, client_secret: clientSecret, code, code_verifier: verifier, grant_type: "authorization_code", redirect_uri: redirectUri });
-    if (!tokens.refresh_token) throw new Error("Google did not return a refresh token. Remove the app's access in your Google account and try again.");
+    if (!tokens.refresh_token) throw new Error(t("gdrive.noRefresh"));
 
     await keytar.setPassword(SERVICE, ACCOUNT, tokens.refresh_token);
     access = { token: tokens.access_token, expires: Date.now() + (tokens.expires_in - 60) * 1000 };
@@ -115,7 +116,7 @@ async function getAccessToken({ clientId, clientSecret }) {
     if (access.token && Date.now() < access.expires) return access.token;
 
     const refresh = await getRefreshToken();
-    if (!refresh) throw new Error("Google Drive is not connected.");
+    if (!refresh) throw new Error(t("gdrive.notConnected"));
 
     const tokens = await tokenRequest({ client_id: clientId, client_secret: clientSecret, refresh_token: refresh, grant_type: "refresh_token" });
     access = { token: tokens.access_token, expires: Date.now() + (tokens.expires_in - 60) * 1000 };
@@ -125,7 +126,7 @@ async function getAccessToken({ clientId, clientSecret }) {
 async function api(cfg, url, options = {}) {
     const token = await getAccessToken(cfg);
     const res = await fetch(url, { ...options, headers: { Authorization: `Bearer ${token}`, ...(options.headers || {}) } });
-    if (!res.ok) throw new Error(`Google Drive API ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    if (!res.ok) throw new Error(t("gdrive.apiError", { status: res.status, body: (await res.text()).slice(0, 200) }));
     return res.status === 204 ? null : res.json();
 }
 

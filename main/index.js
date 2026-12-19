@@ -1,4 +1,4 @@
-import { app, dialog, powerMonitor } from "electron";
+import { app, dialog, powerMonitor, ipcMain } from "electron";
 import log from "electron-log/main.js";
 
 import { sanitizeString } from "../utils/utils.js";
@@ -7,6 +7,8 @@ import { backgroundBackupCheck, deferBackupCheck } from "./backup.js";
 import { getPlatformPath, setOpenAtLogin } from "./platforms.js";
 import { checkPermissions } from "./permissions.js";
 import { globals } from "./shared.js";
+import { getDictionary, t } from "../utils/i18n.js";
+import { getSettings } from "./settings.js";
 
 log.initialize();
 
@@ -36,6 +38,7 @@ if (!app.requestSingleInstanceLock()) {
 
     app.on("second-instance", showWindow); // Someone tried to run a second instance while this one is already open, focus the existing window
     app.whenReady().then(async () => {
+        await getSettings(); // loads the language before any window, tray or dialog is shown
         await checkRequirements();
         await checkPermissions();
         
@@ -53,7 +56,7 @@ async function checkRequirements() {
     const platformPath = await getPlatformPath();
 
     if (!platformPath) {
-        dialog.showErrorBox("Bitwarden Not Found", "Could not locate the necessary app data for the Bitwarden Desktop app. Please install Bitwarden Desktop and sync your vault first.");
+        dialog.showErrorBox(t("bwNotFound.title"), t("bwNotFound.body"));
         process.exit();
     }
 
@@ -67,6 +70,11 @@ app.on("window-all-closed", () => {
 
 app.on("before-quit", () => {
     globals.isQuitting = true;
+});
+
+// The renderer asks for its translations synchronously from its preload script
+ipcMain.on("i18n", async (event) => {
+    event.returnValue = getDictionary();
 });
 
 // Run when the app is ready and started
