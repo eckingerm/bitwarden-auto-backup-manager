@@ -1,9 +1,9 @@
-import { app, dialog } from "electron";
+import { app, dialog, powerMonitor } from "electron";
 import log from "electron-log/main.js";
 
 import { sanitizeString } from "../utils/utils.js";
 import { showWindow, createWindow } from "./window.js";
-import { backgroundBackupCheck } from "./backup.js";
+import { backgroundBackupCheck, deferBackupCheck } from "./backup.js";
 import { getPlatformPath, setOpenAtLogin } from "./platforms.js";
 import { checkPermissions } from "./permissions.js";
 import { globals } from "./shared.js";
@@ -92,3 +92,9 @@ app.on("activate", () => {
 // This can run like this, because whenever a user closes the software, it will always run in the background
 // Don't worry, it takes up little memory, while ensuring that your vault is always backed up! :)
 setInterval(backgroundBackupCheck, 60000);
+
+// After waking from sleep or unlocking the screen, catch up on overdue backups shortly after (network needs a moment)
+app.whenReady().then(() => {
+    powerMonitor.on("resume", () => deferBackupCheck());
+    powerMonitor.on("unlock-screen", () => deferBackupCheck());
+});

@@ -76,23 +76,58 @@ async function checkOldBackups(settings) {
     return true;
 }
 
-// Checks for upcoming backups in the background
+// --- Catch-up scheduling -------------------------------------------------------------------------
+// The computer may be off for days. `nextDate` is persisted, so a backup that was due while the PC was off
+// is simply "overdue" at the next start and runs as soon as possible. If it fails (offline, Bitwarden Desktop
+// locked/not ready, ...), `nextDate` is NOT advanced: it stays overdue and is retried with backoff until it works.
+const STARTUP_GRACE_MS = 60 * 1000; // give network + Bitwarden Desktop time after login/boot/resume
+const RETRY_DELAYS_MS = [5, 15, 30, 60, 120, 240].map((m) => m * 60 * 1000); // backoff, capped at 4 hours
+const LATE_THRESHOLD_MS = 30 * 60 * 1000; // if a backup ran later than this, re-anchor the schedule to "now"
+
+let graceUntil = Date.now() + STARTUP_GRACE_MS;
+let checkRunning = false;
+const retryState = new Map(); // uid -> { attempts, retryAt }
+
+// Called after the system resumes from sleep/lock, so overdue backups don't wait for the next full cycle
+function deferBackupCheck(delayMs = 30 * 1000) {
+    graceUntil = Math.max(graceUntil, Date.now() + delayMs);
+    setTimeout(backgroundBackupCheck, delayMs + 1000);
+}
+
+// Checks for upcoming or overdue backups in the background
 async function backgroundBackupCheck() {
+    if (checkRunning || Date.now() < graceUntil) return true; // never overlap, and wait out the startup grace period
+    checkRunning = true;
+
     try {
         const settings = await getSettings();
         let ranBackup = false;
 
         for (const user of settings.users) {
-            if (user.nextDate && Date.now() >= user.nextDate) {
-                const backup = await performBackup(user.uid); // Perform and save the backup
-                ranBackup = true;
+            const now = Date.now();
+            if (!user.nextDate || now < user.nextDate) continue; // not due yet
+            if (now < (retryState.get(user.uid)?.retryAt ?? 0)) continue; // failed recently, waiting for the next retry
 
-                user.nextDate = getNextBackup(settings.occurrence); // Schedule the next backup time
-                if (backup.success) user.lastBackup = Date.now(); // Set the last backup time
-                await updateSettings(settings);
+            const overdueMs = now - user.nextDate;
+            const backup = await performBackup(user.uid); // Perform and save the backup
+            ranBackup = true;
 
-                getWindow()?.webContents.send("settings", settings); // Send the updated settings to the renderer process
+            if (backup.success) {
+                retryState.delete(user.uid);
+                user.lastBackup = Date.now();
+                // on time -> keep the original time of day; late (PC was off) -> next backup one period from now
+                user.nextDate = getNextBackup(settings.occurrence, overdueMs > LATE_THRESHOLD_MS ? Date.now() : user.nextDate);
+                if (overdueMs > LATE_THRESHOLD_MS) log.info(`[Main Process] Caught up missed backup for ${user.uid} (was overdue by ${Math.round(overdueMs / 60000)} min).`);
+            } else {
+                // keep nextDate as is (stays overdue) and retry later instead of losing this backup cycle
+                const attempts = (retryState.get(user.uid)?.attempts ?? 0) + 1;
+                const delay = RETRY_DELAYS_MS[Math.min(attempts - 1, RETRY_DELAYS_MS.length - 1)];
+                retryState.set(user.uid, { attempts, retryAt: Date.now() + delay });
+                log.warn(`[Main Process] Backup for ${user.uid} failed (attempt ${attempts}), retrying in ${delay / 60000} min: ${backup.reason}`);
             }
+
+            await updateSettings(settings);
+            getWindow()?.webContents.send("settings", settings); // Send the updated settings to the renderer process
         }
 
         if (ranBackup) checkForUpdates(); // after every sync/backup run, look for a newer app version and ask the user
@@ -104,30 +139,34 @@ async function backgroundBackupCheck() {
             dialog.showErrorBox("Background Backup Error", `Failed to check for upcoming scheduled backups.\n\n${error.toString()}`);
             globals.silentBgError = true; // set flag to true to prevent multiple error popups
         }
+    } finally {
+        checkRunning = false;
     }
 
     return true;
 }
 
-// Get the next backup date in Epoch time based on occurrence
-function getNextBackup(occurrence) {
-    let now = new Date();
+// Get the next backup date in Epoch time based on occurrence, counted from `from`
+// If `from` is far in the past, the result is advanced until it lies in the future
+function getNextBackup(occurrence, from = Date.now()) {
+    const advance = (d) => {
+        switch (occurrence) {
+            case "week":
+                d.setDate(d.getDate() + 7);
+                break;
+            case "month":
+                d.setMonth(d.getMonth() + 1);
+                break;
+            default: // day
+                d.setDate(d.getDate() + 1);
+        }
+    };
 
-    switch (occurrence) {
-        case "day":
-            now.setDate(now.getDate() + 1);
-            break;
-        case "week":
-            now.setDate(now.getDate() + 7);
-            break;
-        case "month":
-            now.setMonth(now.getMonth() + 1);
-            break;
-        default: // day
-            now.setDate(now.getDate() + 1);
-    }
+    const date = new Date(from);
+    do advance(date);
+    while (date.getTime() <= Date.now());
 
-    return now.getTime();
+    return date.getTime();
 }
 
 // Collects all backups from the user's backup folder
@@ -178,4 +217,4 @@ async function collectBackups(folder) {
     return backups.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 }
 
-export { performBackup, backgroundBackupCheck, collectBackups };
+export { performBackup, backgroundBackupCheck, deferBackupCheck, collectBackups };
