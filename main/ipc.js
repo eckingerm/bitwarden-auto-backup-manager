@@ -182,7 +182,7 @@ async function injectIpcHandlers() {
     ipcMain.on("app_quit", () => app.quit());
 
     ipcMain.on("open_external", (event, url) => {
-        if (typeof url === "string" && url.startsWith("https://github.com/eckingerm/")) shell.openExternal(url);
+        if (typeof url === "string" && (url.startsWith("https://github.com/eckingerm/") || url === "https://buymeacoffee.com/eckingerm")) shell.openExternal(url);
     });
 
     ipcMain.on("open-path", (event, filePath) => {

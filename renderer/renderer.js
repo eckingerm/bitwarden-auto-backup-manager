@@ -214,6 +214,7 @@ $(".tab").on("click", function () {
 $("#app_restart").on("click", () => window.ipcRenderer.send("app_restart"));
 $("#app_quit").on("click", () => window.ipcRenderer.send("app_quit"));
 $("#about_update").on("click", () => window.ipcRenderer.send("check_update"));
+$("#about_donate").on("click", () => window.ipcRenderer.send("open_external", "https://buymeacoffee.com/eckingerm"));
 $("#about_github, #about_help").on("click", () => window.ipcRenderer.send("open_external", "https://github.com/eckingerm/bitwarden-auto-backup-manager"));
 
 if (window.platform === "win32") $("#uninstall").show();

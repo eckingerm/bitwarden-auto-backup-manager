@@ -1,6 +1,6 @@
 <h1 align="center">Bitwarden Auto-Backup Manager</h1>
 
-<p align="center">Automatic, encrypted local backups for your Bitwarden vaults - without your master password.<br>Windows, macOS and Linux. <br><br> <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPLv3-blue.svg"></a></p>
+<p align="center">Automatic, encrypted local backups for your Bitwarden vaults - without your master password.<br>Windows, macOS and Linux. <br><br> <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPLv3-blue.svg"></a><br><br> <a href="https://buymeacoffee.com/eckingerm"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="50"></a></p>
 
 ## Features
 
