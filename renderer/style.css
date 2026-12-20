@@ -413,6 +413,37 @@ button:disabled {
     background: var(--surface-2);
 }
 
+/* ---- Settings tabs ---- */
+.tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 18px;
+}
+
+.tab {
+    background: var(--surface-2);
+    color: var(--muted);
+    border-color: var(--border);
+}
+
+.tab.active {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff;
+}
+
+.tab-panel {
+    display: none;
+}
+
+.tab-panel.active {
+    display: block;
+}
+
+button.danger:hover {
+    border-color: var(--bad, #e5484d);
+    color: var(--bad, #e5484d);
+}
+
 .actions {
     display: flex;
     gap: 10px;

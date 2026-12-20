@@ -1,4 +1,7 @@
-import { ipcMain, dialog, shell } from "electron";
+import { app, ipcMain, dialog, shell } from "electron";
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
 import log from "electron-log/main.js";
 
 import { getSettings, updateSettings } from "./settings.js";
@@ -139,6 +142,31 @@ async function injectIpcHandlers() {
 
     ipcMain.on("restore", async (event, data = null) => {
         return restoreHandler(data);
+    });
+
+    ipcMain.on("uninstall", async () => {
+        if (process.platform !== "win32") return;
+
+        // electron-builder's NSIS installer places the uninstaller next to the app executable
+        const uninstaller = path.join(path.dirname(process.execPath), `Uninstall ${app.getName()}.exe`);
+
+        if (!app.isPackaged || !fs.existsSync(uninstaller)) {
+            return dialog.showErrorBox(t("uninstall.title"), t("uninstall.notFound"));
+        }
+
+        const { response } = await dialog.showMessageBox({
+            type: "warning",
+            title: t("uninstall.title"),
+            message: t("uninstall.message"),
+            detail: t("uninstall.detail"),
+            buttons: [t("uninstall.confirm"), t("cancel")],
+            defaultId: 1,
+            cancelId: 1,
+        });
+        if (response !== 0) return;
+
+        spawn(uninstaller, [], { detached: true, stdio: "ignore" }).unref();
+        app.quit();
     });
 
     ipcMain.on("open-path", (event, filePath) => {

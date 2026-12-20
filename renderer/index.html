@@ -56,9 +56,15 @@
 
         <div class="page settings">
             <h1 data-i18n="r.settings.title"></h1>
-            <p style="margin: 0 0 26px" data-i18n="r.settings.subtitle"></p>
+            <p style="margin: 0 0 18px" data-i18n="r.settings.subtitle"></p>
 
-            <div class="form">
+            <div class="tabs">
+                <button class="tab active" data-tab="general" data-i18n="r.tab.general"></button>
+                <button class="tab" data-tab="local" data-i18n="r.tab.local"></button>
+                <button class="tab" data-tab="gdrive" data-i18n="r.tab.gdrive"></button>
+            </div>
+
+            <div class="form tab-panel active" data-panel="general">
                 <div class="dropdown-container">
                     <label class="label" for="dropdown" data-i18n="r.settings.cycle"></label>
 
@@ -95,6 +101,9 @@
                     </div>
                 </div>
 
+            </div>
+
+            <div class="form tab-panel" data-panel="local">
                 <div class="input-container">
                     <label class="label" for="input" data-i18n="r.settings.folder"></label>
 
@@ -120,7 +129,7 @@
                     </div>
                 </div>
             </div>
-            <div class="form" style="margin-top: 18px">
+            <div class="form tab-panel" data-panel="gdrive">
                 <h3 style="margin: 0 0 4px" data-i18n="r.gd.title"></h3>
                 <span class="hint" style="margin: 0 0 18px" data-i18n="r.gd.hint"></span>
 
@@ -146,8 +155,8 @@
             </div>
 
             <div class="actions">
-                <button class="primary" id="save_settings" data-i18n="r.settings.save"></button>
                 <button class="secondary" id="restore_backup" data-i18n="r.settings.restore"></button>
+                <button class="secondary danger" id="uninstall" style="display: none" data-i18n="r.settings.uninstall"></button>
             </div>
         </div>
 

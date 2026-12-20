@@ -189,7 +189,8 @@ window.ipcRenderer.on("tray_click", (event, data) => {
     $(".page." + elem.attr("name")).addClass("active");
 });
 
-$("#save_settings").on("click", () => {
+// Settings are saved automatically whenever a field changes (no save button)
+function saveSettings() {
     const occurrence = $("#occurrence .selected").val();
     const language = $("#language .selected").val();
     const folder = $("#folder").val();
@@ -199,7 +200,18 @@ $("#save_settings").on("click", () => {
     const gdrive = { enabled: $("#gd_enabled").prop("checked"), clientId: $("#gd_clientId").val().trim(), clientSecret: $("#gd_clientSecret").val().trim(), folder: $("#gd_folder").val().trim() || "Bitwarden Backups" };
 
     window.ipcRenderer.send("settings", { occurrence, language, folder, keeping, fileName, gdrive });
+}
+
+$(".tab-panel input").on("change", saveSettings);
+
+$(".tab").on("click", function () {
+    $(".tab, .tab-panel").removeClass("active");
+    $(this).addClass("active");
+    $(`.tab-panel[data-panel="${$(this).data("tab")}"]`).addClass("active");
 });
+
+if (window.platform === "win32") $("#uninstall").show();
+$("#uninstall").on("click", () => window.ipcRenderer.send("uninstall"));
 
 window.ipcRenderer.on("gdrive_status", (event, data) => {
     $("#gd_status").text(data.connected ? t("r.gd.connected") : t("r.gd.notConnected")).css("color", data.connected ? "var(--ok)" : "");
@@ -238,8 +250,11 @@ $(document).ready(function () {
         const label = $(this).text();
         const dropdown = $(this).closest(".dropdown");
 
+        const changed = dropdown.find(".selected").attr("value") !== value;
+
         dropdown.find(".selected").attr("value", value).val(value).text(label);
         dropdown.removeClass("open");
+        if (changed) saveSettings();
     });
 
     $(document).on("click", function (e) {
