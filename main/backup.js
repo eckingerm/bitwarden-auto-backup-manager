@@ -24,7 +24,7 @@ async function performBackup(uid) {
         await saveFile(path.join(folder, file), encBackup, { recursive: true });
         let cloud = null;
         const g = settings.gdrive;
-        if (g?.enabled && g.clientId && g.clientSecret && (await isConnected())) {
+        if (g?.enabled && (await isConnected())) {
             try {
                 await uploadBackup({ clientId: g.clientId, clientSecret: g.clientSecret }, { filePath: path.join(folder, file), name: file, subFolder: uid, folderName: g.folder, keeping: settings.keeping });
                 cloud = "uploaded";

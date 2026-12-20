@@ -56,7 +56,8 @@ function pickAsset(assets) {
 }
 
 // Checks GitHub for a newer release. Safe to call often (throttled), never throws.
-async function checkForUpdates({ force = false, prompt = true } = {}) {
+// Returns "available" | "upToDate" | "error" | undefined (throttled). `manual` = user clicked the button: always prompts.
+async function checkForUpdates({ force = false, prompt = true, manual = false } = {}) {
     try {
         if (!force && Date.now() - lastCheck < MIN_CHECK_INTERVAL) return;
         lastCheck = Date.now();
@@ -65,12 +66,13 @@ async function checkForUpdates({ force = false, prompt = true } = {}) {
         const req = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, { headers: apiHeaders(token) });
 
         if (!req.ok) {
-            return log.warn(`[Main Process] Failed to check for updates (${repo}: HTTP ${req.status}), skipping.${req.status === 404 && !token ? " (private repo? set BWABM_UPDATE_TOKEN)" : ""}`);
+            log.warn(`[Main Process] Failed to check for updates (${repo}: HTTP ${req.status}), skipping.${req.status === 404 && !token ? " (private repo? set BWABM_UPDATE_TOKEN)" : ""}`);
+            return "error";
         }
 
         const rel = await req.json();
         const latest = String(rel.tag_name || "").replace(/^v/i, "");
-        if (!latest) return;
+        if (!latest) return "error";
 
         const currentVersion = app.getVersion();
         const upToDate = compareVersions(currentVersion, latest) >= 0;
@@ -78,12 +80,14 @@ async function checkForUpdates({ force = false, prompt = true } = {}) {
         cachedRelease = upToDate ? null : { version: latest, tag: rel.tag_name, htmlUrl: rel.html_url, notes: rel.body || "", assets: rel.assets || [] };
         getWindow()?.webContents.send("version", { currentVersion, upToDate, latestVersion: latest, downloadUrl: rel.html_url });
 
-        if (!upToDate && prompt && promptedVersion !== latest) {
+        if (!upToDate && prompt && (manual || promptedVersion !== latest)) {
             promptedVersion = latest;
             await askToUpdate();
         }
+        return upToDate ? "upToDate" : "available";
     } catch (error) {
         log.error("[Main Process] Unable to check for new updates (unknown error):", error);
+        return "error";
     }
 }
 

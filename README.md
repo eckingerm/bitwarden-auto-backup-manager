@@ -9,7 +9,14 @@
 - Restore your vault from any backup (fully local, no internet needed).
 - No master password required: your existing Bitwarden Desktop session is used.
 - Multiple accounts, self-hosted servers and Vaultwarden supported.
-- Optional **Google Drive upload**: each user connects their own Google account (own OAuth client, `drive.file` scope, refresh token in the OS keychain). The same retention (keep newest N) applies on Drive.
+- Optional **Google Drive upload**: users just click "Sign in with Google" (OAuth client built into the app, `drive.file` scope, refresh token in the OS keychain). Own OAuth credentials can optionally be entered under "Advanced". The same retention (keep newest N) applies on Drive.
+
+### Google Drive setup (maintainer, one-time)
+
+1. [Google Cloud Console](https://console.cloud.google.com/) → new project → enable **Google Drive API**.
+2. OAuth consent screen: type *External*, add scope `.../auth/drive.file` (non-sensitive, no Google review needed), then **publish to "In production"** (otherwise refresh tokens expire after 7 days).
+3. Credentials → *Create OAuth client ID* → type **Desktop app**.
+4. Create `utils/gdriveClient.local.js` (gitignored, never committed) exporting `BUILTIN_CLIENT_ID` and `BUILTIN_CLIENT_SECRET` (see [utils/gdriveClient.js](utils/gdriveClient.js)). It is bundled into installers you build locally (`npm run dist`); CI builds without it have no built-in client, users then use "Advanced".
 - Built-in updater: after each backup run the app checks GitHub Releases and asks whether to download the new version (SHA-256 verified).
 - **English and German** UI, dialogs, notifications and error messages (Settings → Language; default follows the system language). New languages: add a dictionary to `utils/i18n.js`.
 - Missed backups (PC was off) are caught up automatically, failed ones are retried with backoff, and you get a notification if a backup stays overdue.

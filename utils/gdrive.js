@@ -1,12 +1,13 @@
 import { t } from "./i18n.js";
 // Minimal Google Drive client (OAuth2 loopback + PKCE, no extra dependencies).
-// Every user brings their own OAuth client (Google Cloud Console -> "Desktop app"), scope: drive.file
+// Uses the OAuth client built into the app (gdriveClient.js); advanced users may supply their own. Scope: drive.file
 // (the app can only see files it created itself). The refresh token is kept in the OS keychain.
 import { shell } from "electron";
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import http from "node:http";
 import keytar from "keytar";
+import { BUILTIN_CLIENT_ID, BUILTIN_CLIENT_SECRET } from "./gdriveClient.js";
 
 const SERVICE = "BitwardenAutoBackupManager";
 const ACCOUNT = "gdrive_refreshToken";
@@ -17,6 +18,19 @@ let access = { token: null, expires: 0 };
 const folderCache = new Map();
 
 const b64url = (buf) => buf.toString("base64url");
+
+// Custom credentials (advanced) win; otherwise the OAuth client built into the app is used.
+function resolveCreds(cfg = {}) {
+    const id = cfg.clientId?.trim();
+    const secret = cfg.clientSecret?.trim();
+    return id && secret ? { clientId: id, clientSecret: secret } : { clientId: BUILTIN_CLIENT_ID, clientSecret: BUILTIN_CLIENT_SECRET };
+}
+
+// true if sign-in can work at all (built-in client present or custom credentials given)
+function hasCreds(cfg = {}) {
+    const c = resolveCreds(cfg);
+    return !!(c.clientId && c.clientSecret);
+}
 
 async function getRefreshToken() {
     try {
@@ -42,7 +56,8 @@ async function tokenRequest(params) {
 }
 
 // Opens the browser for consent, waits for the redirect on 127.0.0.1 and stores the refresh token.
-async function connect({ clientId, clientSecret }) {
+async function connect(cfg) {
+    const { clientId, clientSecret } = resolveCreds(cfg);
     if (!clientId || !clientSecret) throw new Error(t("gdrive.needCreds"));
 
     const verifier = b64url(crypto.randomBytes(48));
@@ -112,7 +127,8 @@ async function disconnect() {
     return true;
 }
 
-async function getAccessToken({ clientId, clientSecret }) {
+async function getAccessToken(cfg) {
+    const { clientId, clientSecret } = resolveCreds(cfg);
     if (access.token && Date.now() < access.expires) return access.token;
 
     const refresh = await getRefreshToken();
@@ -182,4 +198,4 @@ async function uploadBackup(cfg, { filePath, name, subFolder, folderName, keepin
     return file;
 }
 
-export { connect, disconnect, isConnected, uploadBackup };
+export { connect, disconnect, isConnected, uploadBackup, hasCreds };

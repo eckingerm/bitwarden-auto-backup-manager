@@ -40,6 +40,11 @@ async function injectIpcHandlers() {
     });
 
     ipcMain.on("download_update", () => downloadUpdate());
+    ipcMain.on("check_update", async () => {
+        const result = await checkForUpdates({ force: true, manual: true });
+        if (result === "upToDate") toast(t("upd.checkTitle"), t("upd.upToDate", { version: app.getVersion() }));
+        else if (result === "error") toast(t("upd.checkTitle"), t("upd.checkFailed"));
+    });
 
     ipcMain.on("backup", async (event, user) => {
         const users = await getActiveUsers(false);

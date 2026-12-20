@@ -144,26 +144,32 @@
                     <div class="input"><input type="checkbox" id="gd_enabled" style="width: auto; margin: 12px 14px" /></div>
                 </div>
                 <div class="input-container">
-                    <label class="label" data-i18n="r.gd.clientId"></label>
-                    <div class="input"><input type="text" id="gd_clientId" spellcheck="false" /></div>
-                </div>
-                <div class="input-container">
-                    <label class="label" data-i18n="r.gd.clientSecret"></label>
-                    <div class="input"><input type="password" id="gd_clientSecret" spellcheck="false" /></div>
-                </div>
-                <div class="input-container">
                     <label class="label" data-i18n="r.gd.folder"></label>
                     <div class="input"><input type="text" id="gd_folder" placeholder="Bitwarden Backups" /></div>
                 </div>
                 <span class="hint" id="gd_status" style="margin-bottom: 12px" data-i18n="r.gd.notConnected"></span>
                 <button class="secondary" id="gd_connect" data-i18n="r.gd.connect"></button>
                 <button class="secondary" id="gd_disconnect" style="display: none" data-i18n="r.gd.disconnect"></button>
+
+                <details style="margin-top: 20px">
+                    <summary class="hint" style="cursor: pointer" data-i18n="r.gd.advanced"></summary>
+                    <span class="hint" style="margin: 8px 0 12px" data-i18n="r.gd.advancedHint"></span>
+                    <div class="input-container">
+                        <label class="label" data-i18n="r.gd.clientId"></label>
+                        <div class="input"><input type="text" id="gd_clientId" spellcheck="false" /></div>
+                    </div>
+                    <div class="input-container">
+                        <label class="label" data-i18n="r.gd.clientSecret"></label>
+                        <div class="input"><input type="password" id="gd_clientSecret" spellcheck="false" /></div>
+                    </div>
+                </details>
             </div>
 
             <div class="form tab-panel" data-panel="about">
                 <h3 style="margin: 0 0 4px">Bitwarden Auto-Backup Manager</h3>
                 <span class="hint" style="margin: 0 0 18px" id="about_version"></span>
                 <span class="hint" style="margin: 0 0 18px" data-i18n="r.about.license"></span>
+                <button class="secondary" id="about_update" data-i18n="r.about.checkUpdate"></button>
                 <button class="secondary" id="about_github" data-i18n="r.about.github"></button>
                 <button class="secondary" id="about_help" data-i18n="r.about.help"></button>
             </div>
