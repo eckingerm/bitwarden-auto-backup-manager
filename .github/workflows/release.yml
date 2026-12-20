@@ -38,6 +38,15 @@ jobs:
           PKG="v$(node -p "require('./package.json').version")"
           if [ "$TAG" != "$PKG" ]; then echo "Tag $TAG != package.json $PKG"; exit 1; fi
 
+      - name: Write Google OAuth client (from repository secrets, never committed)
+        shell: bash
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          if [ -z "$GOOGLE_CLIENT_ID" ] || [ -z "$GOOGLE_CLIENT_SECRET" ]; then echo "Google secrets missing"; exit 1; fi
+          node -e 'const fs=require("fs");fs.writeFileSync("utils/gdriveClient.local.js","export const BUILTIN_CLIENT_ID = "+JSON.stringify(process.env.GOOGLE_CLIENT_ID)+";\nexport const BUILTIN_CLIENT_SECRET = "+JSON.stringify(process.env.GOOGLE_CLIENT_SECRET)+";\n")'
+
       - run: npm ci
       - run: npx electron-builder install-app-deps
       - run: npx electron-builder --publish never
