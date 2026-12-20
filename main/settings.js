@@ -18,6 +18,7 @@ async function getSettings() {
         const data = {
             occurrence: settings?.occurrence ?? "day",
             language: settings?.language ?? "auto", // "auto" | "en" | "de"
+            lastBackup: settings?.lastBackup ?? null, // time of the latest backup of any kind (automatic or manual)
             folder: (settings?.folder ?? path.join(os.homedir(), "Bitwarden Backups")).replaceAll("\\", "/"),
             keeping: settings?.keeping ?? 5,
             fileName: settings?.fileName ?? "bitwarden_encrypted_export_{datetime}", // tokens: {datetime} {date} {time} {uid}
@@ -38,6 +39,7 @@ async function getSettings() {
         return {
             occurrence: "day",
             language: "auto",
+            lastBackup: null,
             folder: path.join(os.homedir(), "Bitwarden Backups"),
             keeping: 5,
             fileName: "bitwarden_encrypted_export_{datetime}",
@@ -65,7 +67,7 @@ async function updateSettings(data) {
         }
 
         await saveFile(globals.config.settings, settings);
-        await updateStatusCache(settings.users);
+        await updateStatusCache([...settings.users, { lastBackup: settings.lastBackup }]);
 
         return { success: true, data: settings };
     } catch (error) {

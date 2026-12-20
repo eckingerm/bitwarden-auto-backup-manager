@@ -8,6 +8,7 @@ const formatDateTime = (ts) => new Date(ts).toLocaleString(window.i18n.lang, { d
 function applyI18n() {
     document.documentElement.lang = window.i18n.lang;
     document.querySelectorAll("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
+    document.querySelectorAll("[data-i18n-title]").forEach((el) => (el.title = t(el.dataset.i18nTitle)));
     document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => (el.placeholder = t(el.dataset.i18nPlaceholder)));
 }
 

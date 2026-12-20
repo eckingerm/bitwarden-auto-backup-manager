@@ -196,7 +196,7 @@ async function createWindow(show = true) {
         const settings = await getSettings();
         const backups = await collectBackups(settings.folder);
 
-        await updateStatusCache(settings.users); // Update the tray status on startup
+        await updateStatusCache([...settings.users, { lastBackup: settings.lastBackup }]); // Update the tray status on startup
 
         try {
             const users = await getActiveUsers(true);

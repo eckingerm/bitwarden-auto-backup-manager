@@ -3,7 +3,7 @@ import log from "electron-log/main.js";
 
 import { getSettings, updateSettings } from "./settings.js";
 import { restoreHandler } from "./restore.js";
-import { performBackup } from "./backup.js";
+import { performBackup, getNextBackup } from "./backup.js";
 import { downloadUpdate, checkForUpdates } from "./updater.js";
 import { connect as gdriveConnect, disconnect as gdriveDisconnect, isConnected as gdriveConnected } from "../utils/gdrive.js";
 import { getActiveUsers } from "./users.js";
@@ -53,6 +53,19 @@ async function injectIpcHandlers() {
             log.error(`[Main Process] Error, backup failed for user (${user.uid || "unknown"}):`, backup.reason);
             return dialog.showErrorBox(t("backup.failedTitle"), t("backup.failedBody", { reason: backup.reason }));
         }
+
+        // remember the backup so the status/last-backup display updates; if automatic backups are on for this account, the schedule restarts from now
+        const current = await getSettings();
+        const entry = current.users.find((u) => u.uid === user.uid);
+        current.lastBackup = Date.now();
+
+        if (entry) {
+            entry.lastBackup = current.lastBackup;
+            entry.nextDate = getNextBackup(current.occurrence);
+        }
+
+        await updateSettings(current);
+        getWindow()?.webContents.send("settings", current);
 
         getWindow()?.webContents.send("toast", {
             title: t("backup.doneTitle"),

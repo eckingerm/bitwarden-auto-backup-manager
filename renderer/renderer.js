@@ -28,6 +28,12 @@ window.ipcRenderer.on("toast", (event, data) => {
     setTimeout(dismiss, 4000);
 });
 
+// Colors the status card (kind: ok | warn | bad | neutral)
+function setStatus(kind, text) {
+    $("#status").removeClass("ok warn bad neutral").addClass(kind);
+    $("#status .status").text(text);
+}
+
 window.ipcRenderer.on("users", (event, data) => {
     let isProtected = true;
     let someProtected = false;
@@ -39,16 +45,27 @@ window.ipcRenderer.on("users", (event, data) => {
 
     data.forEach((user) => {
         const userElement = $(`
-					<div class="result" uid="${user.id}">
-						<p >${user.name ?? t("r.user.default")} (${user.region})</p>
-						<small >${t("r.user.email")} ${user.email}</small>
-						<small >${t("r.user.id")} ${user.uid}</small>
-						<small style="margin-top: 5px; color: ${user.active ? "var(--ok)" : "var(--bad)"}; cursor: pointer;" class="toggle">${user.active ? t("r.user.enabled") : t("r.user.disabled")}</small>
-						<button class="secondary backup">${t("r.user.backupNow")}</button>
-					</div>
-				`);
+            <div class="result" uid="${user.id}">
+                <p></p>
+                <small></small>
+                <small></small>
+                <label class="switch">
+                    <input type="checkbox" class="toggle" ${user.active ? "checked" : ""} />
+                    <span class="slider"></span>
+                    <span class="switch-label ${user.active ? "on" : ""}"></span>
+                </label>
+                <button class="secondary backup"></button>
+            </div>
+        `);
 
-        userElement.find(".toggle").on("click", () => {
+        // texts are set via .text() so account data can never be interpreted as HTML
+        userElement.find("p").text(`${user.name ?? t("r.user.default")} `).append($("<span class='chip'>").text(user.region));
+        userElement.find("small").eq(0).text(`${t("r.user.email")} ${user.email}`);
+        userElement.find("small").eq(1).text(`${t("r.user.id")} ${user.uid}`);
+        userElement.find(".switch-label").text(user.active ? t("r.user.enabled") : t("r.user.disabled"));
+        userElement.find(".backup").text(t("r.user.backupNow"));
+
+        userElement.find(".toggle").on("change", () => {
             window.ipcRenderer.send("toggle", user);
         });
 
@@ -69,17 +86,9 @@ window.ipcRenderer.on("users", (event, data) => {
         }
     });
 
-    if (isProtected) {
-        return $(".status")
-            .text(data.length > 1 ? t("r.status.allMany") : t("r.status.allOne"))
-            .css("color", "var(--ok)");
-    } else if (someProtected && data.length > 1) {
-        return $(".status").text(t("r.status.some")).css("color", "var(--warn)");
-    } else {
-        return $(".status")
-            .text(data.length > 1 ? t("r.status.noneMany") : t("r.status.noneOne"))
-            .css("color", "var(--bad)");
-    }
+    if (isProtected) return setStatus("ok", data.length > 1 ? t("r.status.allMany") : t("r.status.allOne"));
+    if (someProtected && data.length > 1) return setStatus("warn", t("r.status.some"));
+    return setStatus("bad", data.length > 1 ? t("r.status.noneMany") : t("r.status.noneOne"));
 });
 
 window.ipcRenderer.on("backups", (event, data) => {
@@ -126,7 +135,7 @@ window.ipcRenderer.on("settings", (event, data) => {
         $("#gd_folder").val(data.gdrive?.folder ?? "Bitwarden Backups");
         window.ipcRenderer.send("gdrive_status");
 
-        let latestBackup = 0;
+        let latestBackup = data.lastBackup ?? 0;
 
         for (const user of data.users) {
             if (user?.lastBackup && user.lastBackup > latestBackup) {

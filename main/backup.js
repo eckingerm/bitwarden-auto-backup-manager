@@ -145,6 +145,7 @@ async function backgroundBackupCheck() {
             if (backup.success) {
                 retryState.delete(user.uid);
                 user.lastBackup = Date.now();
+                settings.lastBackup = user.lastBackup;
                 // on time -> keep the original time of day; late (PC was off) -> next backup one period from now
                 user.nextDate = getNextBackup(settings.occurrence, overdueMs > LATE_THRESHOLD_MS ? Date.now() : user.nextDate);
                 if (overdueMs > LATE_THRESHOLD_MS) log.info(`[Main Process] Caught up missed backup for ${user.uid} (was overdue by ${Math.round(overdueMs / 60000)} min).`);
@@ -248,4 +249,4 @@ async function collectBackups(folder) {
     return backups.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 }
 
-export { performBackup, backgroundBackupCheck, deferBackupCheck, collectBackups };
+export { performBackup, backgroundBackupCheck, deferBackupCheck, collectBackups, getNextBackup };
