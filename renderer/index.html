@@ -43,6 +43,11 @@
                 <div><span data-i18n="r.home.lastBackup"></span> <b id="last_backup" data-i18n="r.unknown"></b></div>
                 <div id="version"></div>
             </div>
+
+            <div class="actions">
+                <button class="secondary" id="app_restart" data-i18n="r.home.restart"></button>
+                <button class="secondary danger" id="app_quit" data-i18n="r.home.quit"></button>
+            </div>
         </div>
 
         <div class="page backups">
@@ -62,6 +67,7 @@
                 <button class="tab active" data-tab="general" data-i18n="r.tab.general"></button>
                 <button class="tab" data-tab="local" data-i18n="r.tab.local"></button>
                 <button class="tab" data-tab="gdrive" data-i18n="r.tab.gdrive"></button>
+                <button class="tab" data-tab="about" data-i18n="r.tab.about"></button>
             </div>
 
             <div class="form tab-panel active" data-panel="general">
@@ -152,6 +158,14 @@
                 <span class="hint" id="gd_status" style="margin-bottom: 12px" data-i18n="r.gd.notConnected"></span>
                 <button class="secondary" id="gd_connect" data-i18n="r.gd.connect"></button>
                 <button class="secondary" id="gd_disconnect" style="display: none" data-i18n="r.gd.disconnect"></button>
+            </div>
+
+            <div class="form tab-panel" data-panel="about">
+                <h3 style="margin: 0 0 4px">Bitwarden Auto-Backup Manager</h3>
+                <span class="hint" style="margin: 0 0 18px" id="about_version"></span>
+                <span class="hint" style="margin: 0 0 18px" data-i18n="r.about.license"></span>
+                <button class="secondary" id="about_github" data-i18n="r.about.github"></button>
+                <button class="secondary" id="about_help" data-i18n="r.about.help"></button>
             </div>
 
             <div class="actions">

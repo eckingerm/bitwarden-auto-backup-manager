@@ -155,6 +155,7 @@ window.ipcRenderer.on("settings", (event, data) => {
 });
 
 window.ipcRenderer.on("version", (event, res) => {
+    if (res?.currentVersion) $("#about_version").text(`${t("r.version.label")} v${res.currentVersion}`);
     try {
         if (res.upToDate) {
             $("#version").text(`${t("r.version.label")} v${res.currentVersion} (${t("r.version.upToDate")})`);
@@ -209,6 +210,10 @@ $(".tab").on("click", function () {
     $(this).addClass("active");
     $(`.tab-panel[data-panel="${$(this).data("tab")}"]`).addClass("active");
 });
+
+$("#app_restart").on("click", () => window.ipcRenderer.send("app_restart"));
+$("#app_quit").on("click", () => window.ipcRenderer.send("app_quit"));
+$("#about_github, #about_help").on("click", () => window.ipcRenderer.send("open_external", "https://github.com/eckingerm/bitwarden-auto-backup-manager"));
 
 if (window.platform === "win32") $("#uninstall").show();
 $("#uninstall").on("click", () => window.ipcRenderer.send("uninstall"));

@@ -169,6 +169,17 @@ async function injectIpcHandlers() {
         app.quit();
     });
 
+    ipcMain.on("app_restart", () => {
+        app.relaunch();
+        app.exit(0);
+    });
+
+    ipcMain.on("app_quit", () => app.quit());
+
+    ipcMain.on("open_external", (event, url) => {
+        if (typeof url === "string" && url.startsWith("https://github.com/eckingerm/")) shell.openExternal(url);
+    });
+
     ipcMain.on("open-path", (event, filePath) => {
         shell.showItemInFolder(filePath);
     });

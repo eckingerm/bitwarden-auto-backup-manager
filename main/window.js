@@ -90,32 +90,8 @@ function applyMenu() {
         shell.openExternal("https://github.com/eckingerm/bitwarden-auto-backup-manager");
     };
 
-    let menu = Menu.buildFromTemplate([
-        {
-            label: t("menu.about"),
-            click() {
-                aboutAction();
-            },
-        },
-        {
-            label: t("menu.help"),
-            click() {
-                helpAction();
-            },
-        },
-        {
-            label: t("menu.restart"),
-            click() {
-                win.reload();
-            },
-        },
-        {
-            label: t("menu.quit"),
-            click() {
-                win.close();
-            },
-        },
-    ]);
+    // Windows/Linux: no menu bar (actions live in the Home page and the Info tab)
+    let menu = null;
 
     if (process.platform === "darwin") {
         menu = Menu.buildFromTemplate([
@@ -164,6 +140,7 @@ async function createWindow(show = true) {
         width: 750,
         height: 600,
         resizable: false,
+        autoHideMenuBar: true,
         show,
         webPreferences: {
             nodeIntegration: false,
